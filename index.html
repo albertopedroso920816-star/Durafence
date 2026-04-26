@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Durafence">
+<meta name="theme-color" content="#2D5016">
+<title>Durafence — Calculadora de Estimados</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232D5016'/><text y='.9em' font-size='72' x='50%' text-anchor='middle'>🌿</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #F5F3EE; --surface: #FFFFFF; --surface2: #F0EDE6;
+    --border: #DDD9D0; --text: #1A1916; --text2: #6B6860;
+    --accent: #2D5016; --accent-light: #E8F0DC; --danger: #C0392B;
+    --radius: 10px; --shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; min-height: -webkit-fill-available; -webkit-tap-highlight-color: transparent; }
+  html { height: -webkit-fill-available; }
+  header { background: var(--accent); color: white; padding: calc(env(safe-area-inset-top) + 1rem) 1.5rem 1rem; }
+  header h1 { font-size: 20px; font-weight: 600; }
+  header span { font-size: 13px; opacity: 0.75; }
+  .app { max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem calc(env(safe-area-inset-bottom) + 3rem); }
+  .tabs { display: flex; gap: 6px; margin-bottom: 1.5rem; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { padding: 8px 20px; font-size: 14px; font-family: 'DM Sans', sans-serif; font-weight: 500; border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text2); cursor: pointer; transition: all 0.15s; }
+  .tab.active { background: var(--accent); color: white; border-color: var(--accent); }
+  .tab:hover:not(.active) { background: var(--surface2); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem 1.5rem; margin-bottom: 1rem; box-shadow: var(--shadow); }
+  .card-title { font-size: 13px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--text2); margin-bottom: 1rem; padding-bottom: 8px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 12px; color: var(--text2); font-weight: 500; }
+  .field input, .field select { padding: 11px 12px; font-size: 16px; font-family: 'DM Sans', sans-serif; border: 1px solid var(--border); border-radius: 7px; background: var(--surface2); color: var(--text); transition: border-color 0.15s; width: 100%; min-height: 44px; -webkit-appearance: none; appearance: none; }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--accent); background: white; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1rem; }
+  .metric { background: var(--accent-light); border: 1px solid #C8DBA8; border-radius: 8px; padding: 10px 12px; }
+  .metric-label { font-size: 11px; color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+  .metric-value { font-size: 20px; font-weight: 600; color: var(--accent); margin-top: 2px; font-family: 'DM Mono', monospace; }
+  .metric-sub { font-size: 11px; color: #5A7A30; margin-top: 1px; }
+  .line-items { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .line-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; font-size: 14px; border-bottom: 1px solid var(--border); }
+  .line-item:last-child { border-bottom: none; }
+  .line-item:nth-child(even) { background: var(--surface2); }
+  .line-label { color: var(--text2); }
+  .line-val { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; }
+  .total-row { display: flex; justify-content: space-between; align-items: center; padding: 1rem 0 0; margin-top: 12px; border-top: 2px solid var(--accent); }
+  .total-label { font-size: 16px; font-weight: 600; }
+  .total-val { font-size: 30px; font-weight: 600; color: var(--accent); font-family: 'DM Mono', monospace; }
+  .btn { padding: 12px 22px; font-size: 15px; font-family: 'DM Sans', sans-serif; font-weight: 500; border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; transition: all 0.15s; min-height: 44px; }
+  .btn:hover { background: var(--surface2); }
+  .btn-primary { background: var(--accent); color: white; border-color: var(--accent); }
+  .btn-primary:hover { background: #234010; }
+  .btn-danger { color: var(--danger); border-color: transparent; background: transparent; font-size: 13px; padding: 6px 10px; }
+  .btn-danger:hover { background: #FDECEA; }
+  .btn-sm { padding: 6px 14px; font-size: 13px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 1.5rem; }
+  .puerta-block { border: 1px solid var(--border); border-radius: 8px; padding: 1rem; margin-bottom: 10px; background: var(--surface2); }
+  .puerta-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 13px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.4px; }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(60px); background: var(--accent); color: white; padding: 10px 24px; border-radius: 999px; font-size: 14px; font-weight: 500; opacity: 0; transition: all 0.3s; pointer-events: none; z-index: 999; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .section-note { font-size: 12px; color: var(--text2); margin-top: 6px; font-style: italic; }
+  @media (max-width: 500px) { header { padding: 1rem; } .app { padding: 1rem 0.75rem 3rem; } .card { padding: 1rem; } }
+</style>
+</head>
+<body>
+<div id="install-banner" style="display:none;background:#1a3a0a;color:white;padding:12px 16px;font-size:13px;text-align:center;line-height:1.5;">
+  📲 Para instalar: toca <strong>Compartir</strong> → <strong>"Agregar a pantalla de inicio"</strong>
+  <button onclick="document.getElementById('install-banner').style.display='none'" style="margin-left:12px;background:rgba(255,255,255,0.2);border:none;color:white;border-radius:20px;padding:3px 10px;font-size:12px;cursor:pointer;">✕</button>
+</div>
+<header>
+  <h1>Durafence</h1>
+  <span>Calculadora de Estimados</span>
+</header>
+
+<div class="app">
+  <div class="tabs">
+    <button class="tab active" onclick="switchMain('durafence',this)">🟢 Durafence</button>
+    <button class="tab" onclick="switchMain('pvc',this)">🤍 PVC Fence</button>
+    <button class="tab" onclick="switchMain('chainlink',this)">⛓️ Chainlink</button>
+    <button class="tab" onclick="switchMain('fab',this)">🔧 Fabricación</button>
+  </div>
+
+  <!-- SUB TABS -->
+  <div id="subtabs-durafence" style="display:flex;gap:6px;margin-bottom:1.5rem;">
+    <button class="tab active" onclick="switchSub('precios-durafence',this,'durafence')">💲 Precios</button>
+    <button class="tab" onclick="switchSub('estimado',this,'durafence')">📋 Estimado</button>
+  </div>
+  <div id="subtabs-pvc" style="display:none;gap:6px;margin-bottom:1.5rem;">
+    <button class="tab active" onclick="switchSub('precios-pvc',this,'pvc')">💲 Precios</button>
+    <button class="tab" onclick="switchSub('estimado-pvc',this,'pvc')">📋 Estimado</button>
+  </div>
+
+  <div id="subtabs-chainlink" style="display:none;gap:6px;margin-bottom:1.5rem;">
+    <button class="tab active" onclick="switchSub('precios-chainlink',this,'chainlink')">💲 Precios</button>
+    <button class="tab" onclick="switchSub('dibujar-chainlink',this,'chainlink')">✏️ Dibujar & Calcular</button>
+  </div>
+  <div id="subtabs-fab" style="display:none;gap:6px;margin-bottom:1.5rem;">
+    <button class="tab active" onclick="switchSub('fab-calculadora',this,'fab')">🔩 Calculadora</button>
+  </div>
+
+  <!-- PRECIOS DURAFENCE -->
+  <div id="panel-precios-durafence" class="panel active">
+    <div class="card">
+      <div class="card-title">Postes y cemento</div>
+      <div class="grid">
+        <div class="field"><label>Poste sin pintar ($)</label><input type="number" id="pp-poste-sp" min="0" step="0.01" placeholder="0.00" oninput="calcular()"></div>
+        <div class="field"><label>Poste pintado ($)</label><input type="number" id="pp-poste-p" min="0" step="0.01" placeholder="0.00" oninput="calcular()"></div>
+        <div class="field"><label>Tapa de poste ($)</label><input type="number" id="pp-tapa" min="0" step="0.01" placeholder="0.00" oninput="calcular()"></div>
+        <div class="field"><label>Bolsa de cemento ($)</label><input type="number" id="pp-cemento" min="0" step="0.01" placeholder="0.00" oninput="calcular()"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Líneas horizontales (24 pies)</div>
+      <div class="grid">
+        <div class="field"><label>Línea sin pintar ($)</label><input type="number" id="pp-linea-sp" min="0" step="0.01" placeholder="0.00" oninput="calcular()"></div>
+        <div class="field"><label>Línea pintada ($)</label><input type="number" id="pp-linea-p" min="0" step="0.01" placeholder="0.00" oninput="calcular()"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Panel estrecho (×2.2)</div>
+      <div class="grid">
+        <div class="field"><label>Blanco ($)</label><input type="number" id="pp-panel-e-blanco" min="0" step="0.01" placeholder="0.00" oninput="calcular()"></div>
+        <div class="field"><label>Bronze ($)</label><input type="number" id="pp-panel-e-bronze" min="0" step="0.01" placeholder="0.00" oninput="calcular()"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Panel ancho (×1.9)</div>
+      <div class="grid">
+        <div class="field"><label>Blanco ($)</label><input type="number" id="pp-panel-a-blanco" min="0" step="0.01" placeholder="0.00" oninput="calcular()"></div>
+        <div class="field"><label>Bronze ($)</label><input type="number" id="pp-panel-a-bronze" min="0" step="0.01" placeholder="0.00" oninput="calcular()"></div>
+        <div class="field"><label>Color madera ($)</label><input type="number" id="pp-panel-a-madera" min="0" step="0.01" placeholder="0.00" oninput="calcular()"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Tornillos</div>
+      <div class="grid">
+        <div class="field"><label>Torn. línea — paq. 100 ($)</label><input type="number" id="pp-torn-linea" min="0" step="0.01" placeholder="0.00" oninput="calcular()"></div>
+        <div class="field"><label>Torn. panel — paq. 100 ($)</label><input type="number" id="pp-torn-panel" min="0" step="0.01" placeholder="0.00" oninput="calcular()"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Puertas — por tamaño (sin pintar / con caja)</div>
+      <p class="section-note" style="margin-bottom:10px;">Precio incluye puerta + caja si aplica. Pintada = precio adicional aparte.</p>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:13px;">
+          <thead>
+            <tr style="background:var(--surface2);">
+              <th style="padding:8px 10px;text-align:left;border:1px solid var(--border);color:var(--text2);">Tamaño</th>
+              <th style="padding:8px 10px;text-align:left;border:1px solid var(--border);color:var(--text2);">Sin pintar sin caja ($)</th>
+              <th style="padding:8px 10px;text-align:left;border:1px solid var(--border);color:var(--text2);">Sin pintar con caja ($)</th>
+              <th style="padding:8px 10px;text-align:left;border:1px solid var(--border);color:var(--text2);">Pintada sin caja ($)</th>
+              <th style="padding:8px 10px;text-align:left;border:1px solid var(--border);color:var(--text2);">Pintada con caja ($)</th>
+            </tr>
+          </thead>
+          <tbody id="puertaPrecios"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Accesorios de puertas</div>
+      <div class="grid">
+        <div class="field"><label>Bisagra ajustable ($)</label><input type="number" id="pp-bis-aj" min="0" step="0.01" placeholder="0.00" oninput="calcular()"></div>
+        <div class="field"><label>Bisagra de libro ($)</label><input type="number" id="pp-bis-lib" min="0" step="0.01" placeholder="0.00" oninput="calcular()"></div>
+        <div class="field"><label>Yale ($)</label><input type="number" id="pp-yale" min="0" step="0.01" placeholder="0.00" oninput="calcular()"></div>
+        <div class="field"><label>Bastón ($)</label><input type="number" id="pp-baston" min="0" step="0.01" placeholder="0.00" oninput="calcular()"></div>
+      </div>
+    </div>
+    <p style="font-size:13px;color:var(--text2);margin-top:0.5rem;">Los precios se guardan automáticamente.</p>
+  </div>
+
+  <!-- PRECIOS PVC -->
+  <div id="panel-precios-pvc" class="panel" style="display:none;">
+    <div class="card">
+      <div class="card-title">Postes y cemento</div>
+      <div class="grid">
+        <div class="field"><label>Poste ($)</label><input type="number" id="pvc-poste" min="0" step="0.01" placeholder="0.00" oninput="calcularPVC()"></div>
+        <div class="field"><label>Tapa de poste ($)</label><input type="number" id="pvc-tapa" min="0" step="0.01" placeholder="0.00" oninput="calcularPVC()"></div>
+        <div class="field"><label>Bolsa de cemento ($)</label><input type="number" id="pvc-cemento" min="0" step="0.01" placeholder="0.00" oninput="calcularPVC()"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Materiales por sección</div>
+      <div class="grid">
+        <div class="field"><label>Rail ($)</label><input type="number" id="pvc-rail" min="0" step="0.01" placeholder="0.00" oninput="calcularPVC()"></div>
+        <div class="field"><label>U Channel ($)</label><input type="number" id="pvc-uchannel" min="0" step="0.01" placeholder="0.00" oninput="calcularPVC()"></div>
+        <div class="field"><label>Pickets — paq. 11 ($)</label><input type="number" id="pvc-pickets" min="0" step="0.01" placeholder="0.00" oninput="calcularPVC()"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Puertas PVC — por tamaño</div>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:13px;">
+          <thead>
+            <tr style="background:var(--surface2);">
+              <th style="padding:8px 10px;text-align:left;border:1px solid var(--border);color:var(--text2);">Tamaño</th>
+              <th style="padding:8px 10px;text-align:left;border:1px solid var(--border);color:var(--text2);">Precio ($)</th>
+            </tr>
+          </thead>
+          <tbody id="pvcPuertaPrecios"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Accesorios puertas PVC</div>
+      <div class="grid">
+        <div class="field"><label>Bisagra ajustable ($)</label><input type="number" id="pvc-bisagra" min="0" step="0.01" placeholder="0.00" oninput="calcularPVC()"></div>
+        <div class="field"><label>Latch ($)</label><input type="number" id="pvc-latch" min="0" step="0.01" placeholder="0.00" oninput="calcularPVC()"></div>
+      </div>
+    </div>
+    <p style="font-size:13px;color:var(--text2);margin-top:0.5rem;">Los precios se guardan automáticamente.</p>
+  </div>
+
+  <!-- ESTIMADO -->
+  <div id="panel-estimado" class="panel">
+    <div class="card">
+      <div class="card-title">Cliente</div>
+      <div class="grid-2">
+        <div class="field"><label>Nombre del cliente</label><input type="text" id="cliente" placeholder="Ej. Juan Pérez"></div>
+        <div class="field"><label>Fecha</label><input type="date" id="fecha"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Configuración de la cerca</div>
+      <div class="grid">
+        <div class="field"><label>Pies lineales</label><input type="number" id="pies" value="150" min="1" oninput="calcular()"></div>
+        <div class="field"><label>Espaciado entre postes</label>
+          <select id="espaciado" onchange="calcular()">
+            <option value="4">Cada 4 pies</option>
+            <option value="6" selected>Cada 6 pies</option>
+            <option value="8">Cada 8 pies</option>
+          </select>
+        </div>
+        <div class="field"><label>Número de líneas</label>
+          <select id="numLineas" onchange="calcular()">
+            <option value="2">2 líneas</option>
+            <option value="3" selected>3 líneas</option>
+          </select>
+        </div>
+        <div class="field"><label>¿Incluir cemento?</label>
+          <select id="cementoToggle" onchange="calcular()">
+            <option value="si">Sí</option>
+            <option value="no">No</option>
+          </select>
+        </div>
+        <div class="field"><label>Postes</label>
+          <select id="posteTipo" onchange="calcular()">
+            <option value="sp">Sin pintar</option>
+            <option value="p">Pintados</option>
+          </select>
+        </div>
+        <div class="field"><label>Líneas</label>
+          <select id="lineaTipo" onchange="calcular()">
+            <option value="sp">Sin pintar</option>
+            <option value="p">Pintadas</option>
+          </select>
+        </div>
+        <div class="field"><label>Tipo de panel</label>
+          <select id="panelTipo" onchange="updateColorOptions();calcular()">
+            <option value="estrecho">Estrecho (×2.2)</option>
+            <option value="ancho">Ancho (×1.9)</option>
+          </select>
+        </div>
+        <div class="field"><label>Color de panel</label>
+          <select id="panelColor" onchange="calcular()">
+            <option value="blanco">Blanco</option>
+            <option value="bronze">Bronze</option>
+          </select>
+        </div>
+        <div class="field"><label>Tornillos de panel</label>
+          <select id="tornTipo" onchange="calcular()">
+            <option value="sencillo">Sencillo</option>
+            <option value="doble">Doble</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Puertas</span>
+        <button class="btn btn-sm" onclick="agregarPuerta()">+ Agregar puerta</button>
+      </div>
+      <div id="puertasList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Ajustes de cantidades</div>
+      <p class="section-note" style="margin-bottom:12px;">Usa números negativos para quitar, positivos para agregar. Ej: -5 paneles, +2 líneas.</p>
+      <div class="grid">
+        <div class="field"><label>Postes</label><input type="number" id="aj-postes" value="0" step="1" oninput="calcular()"></div>
+        <div class="field"><label>Tapas</label><input type="number" id="aj-tapas" value="0" step="1" oninput="calcular()"></div>
+        <div class="field"><label>Cemento (bolsas)</label><input type="number" id="aj-cemento" value="0" step="1" oninput="calcular()"></div>
+        <div class="field"><label>Líneas</label><input type="number" id="aj-lineas" value="0" step="1" oninput="calcular()"></div>
+        <div class="field"><label>Paneles</label><input type="number" id="aj-paneles" value="0" step="1" oninput="calcular()"></div>
+        <div class="field"><label>Paq. torn. línea</label><input type="number" id="aj-torn-linea" value="0" step="1" oninput="calcular()"></div>
+        <div class="field"><label>Paq. torn. panel</label><input type="number" id="aj-torn-panel" value="0" step="1" oninput="calcular()"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Materiales necesarios</div>
+      <div class="metrics" id="metricsGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Desglose de costos</div>
+      <div class="line-items" id="desglose"></div>
+      <div class="total-row">
+        <span class="total-label">Total materiales</span>
+        <span class="total-val" id="totalVal">$0.00</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Tax</div>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+        <label style="display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer;">
+          <input type="checkbox" id="taxToggle" onchange="calcular()" style="width:22px;height:22px;accent-color:var(--accent);cursor:pointer;">
+          Incluir tax (7%)
+        </label>
+        <span id="taxMonto" style="font-size:15px;color:var(--text2);"></span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" onclick="copiar()">Copiar estimado</button>
+      <button class="btn" onclick="limpiar()">Limpiar</button>
+    </div>
+  </div>
+</div>
+
+<!-- PVC FENCE PANEL -->
+  <div id="panel-estimado-pvc" class="panel" style="display:none;">
+    <div class="card">
+      <div class="card-title">Cliente</div>
+      <div class="grid-2">
+        <div class="field"><label>Nombre del cliente</label><input type="text" id="pvc-cliente" placeholder="Ej. Juan Pérez"></div>
+        <div class="field"><label>Fecha</label><input type="date" id="pvc-fecha"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Configuración de la cerca PVC</div>
+      <div class="grid">
+        <div class="field"><label>Pies lineales</label><input type="number" id="pvc-pies" value="100" min="1" oninput="calcularPVC()"></div>
+        <div class="field"><label>¿Incluir cemento?</label>
+          <select id="pvc-cementoToggle" onchange="calcularPVC()">
+            <option value="si">Sí</option>
+            <option value="no">No</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Ajustes de cantidades</div>
+      <p class="section-note" style="margin-bottom:12px;">Usa números negativos para quitar, positivos para agregar.</p>
+      <div class="grid">
+        <div class="field"><label>Postes</label><input type="number" id="pvc-aj-postes" value="0" step="1" oninput="calcularPVC()"></div>
+        <div class="field"><label>Tapas</label><input type="number" id="pvc-aj-tapas" value="0" step="1" oninput="calcularPVC()"></div>
+        <div class="field"><label>Cemento (bolsas)</label><input type="number" id="pvc-aj-cemento" value="0" step="1" oninput="calcularPVC()"></div>
+        <div class="field"><label>Rails</label><input type="number" id="pvc-aj-rails" value="0" step="1" oninput="calcularPVC()"></div>
+        <div class="field"><label>U Channels</label><input type="number" id="pvc-aj-uchannel" value="0" step="1" oninput="calcularPVC()"></div>
+        <div class="field"><label>Paq. Pickets</label><input type="number" id="pvc-aj-pickets" value="0" step="1" oninput="calcularPVC()"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Puertas PVC</span>
+        <button class="btn btn-sm" onclick="agregarPuertaPVC()">+ Agregar puerta</button>
+      </div>
+      <div id="pvcPuertasList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Materiales necesarios</div>
+      <div class="metrics" id="pvcMetricsGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Desglose de costos</div>
+      <div class="line-items" id="pvcDesglose"></div>
+      <div class="total-row">
+        <span class="total-label">Total materiales</span>
+        <span class="total-val" id="pvcTotalVal">$0.00</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Tax</div>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+        <label style="display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer;">
+          <input type="checkbox" id="pvcTaxToggle" onchange="calcularPVC()" style="width:22px;height:22px;accent-color:var(--accent);cursor:pointer;">
+          Incluir tax (7%)
+        </label>
+        <span id="pvcTaxMonto" style="font-size:15px;color:var(--text2);"></span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" onclick="copiarPVC()">Copiar estimado</button>
+      <button class="btn" onclick="limpiarPVC()">Limpiar</button>
+    </div>
+  </div>
+
+  <!-- PRECIOS CHAINLINK -->
+  <div id="panel-precios-chainlink" class="panel" style="display:none;">
+    <p class="section-note" style="margin-bottom:1rem;">Precios por color (Negro / Verde / Galvanizado) y altura (4', 5', 6').</p>
+
+    <div class="card">
+      <div class="card-title">Postes lineales (cada 10')</div>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:13px;">
+          <thead>
+            <tr style="background:var(--surface2);">
+              <th style="padding:8px;border:1px solid var(--border);color:var(--text2);">Tipo</th>
+              <th style="padding:8px;border:1px solid var(--border);color:var(--text2);">Negro 4'</th>
+              <th style="padding:8px;border:1px solid var(--border);color:var(--text2);">Negro 5'</th>
+              <th style="padding:8px;border:1px solid var(--border);color:var(--text2);">Negro 6'</th>
+              <th style="padding:8px;border:1px solid var(--border);color:var(--text2);">Verde 4'</th>
+              <th style="padding:8px;border:1px solid var(--border);color:var(--text2);">Verde 5'</th>
+              <th style="padding:8px;border:1px solid var(--border);color:var(--text2);">Verde 6'</th>
+              <th style="padding:8px;border:1px solid var(--border);color:var(--text2);">Galv 4'</th>
+              <th style="padding:8px;border:1px solid var(--border);color:var(--text2);">Galv 5'</th>
+              <th style="padding:8px;border:1px solid var(--border);color:var(--text2);">Galv 6'</th>
+            </tr>
+          </thead>
+          <tbody id="cl-postes-lineales-precios"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Postes terminales (2½")</div>
+      <div class="grid">
+        <div class="field"><label>Negro 4' ($)</label><input type="number" id="cl-pterm-negro-4" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Negro 5' ($)</label><input type="number" id="cl-pterm-negro-5" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Negro 6' ($)</label><input type="number" id="cl-pterm-negro-6" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Verde 4' ($)</label><input type="number" id="cl-pterm-verde-4" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Verde 5' ($)</label><input type="number" id="cl-pterm-verde-5" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Verde 6' ($)</label><input type="number" id="cl-pterm-verde-6" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Galv 4' ($)</label><input type="number" id="cl-pterm-galv-4" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Galv 5' ($)</label><input type="number" id="cl-pterm-galv-5" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Galv 6' ($)</label><input type="number" id="cl-pterm-galv-6" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Top Rail (tiras 21')</div>
+      <div class="grid">
+        <div class="field"><label>1⅜" Negro ($)</label><input type="number" id="cl-toprail-138-negro" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>1⅜" Verde ($)</label><input type="number" id="cl-toprail-138-verde" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>1⅜" Galv ($)</label><input type="number" id="cl-toprail-138-galv" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>1⅝" Negro ($)</label><input type="number" id="cl-toprail-158-negro" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>1⅝" Verde ($)</label><input type="number" id="cl-toprail-158-verde" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>1⅝" Galv ($)</label><input type="number" id="cl-toprail-158-galv" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Malla (rollos 50')</div>
+      <div class="grid">
+        <div class="field"><label>Negro 4' ($)</label><input type="number" id="cl-malla-negro-4" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Negro 5' ($)</label><input type="number" id="cl-malla-negro-5" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Negro 6' ($)</label><input type="number" id="cl-malla-negro-6" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Verde 4' ($)</label><input type="number" id="cl-malla-verde-4" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Verde 5' ($)</label><input type="number" id="cl-malla-verde-5" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Verde 6' ($)</label><input type="number" id="cl-malla-verde-6" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Galv 4' ($)</label><input type="number" id="cl-malla-galv-4" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Galv 5' ($)</label><input type="number" id="cl-malla-galv-5" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Galv 6' ($)</label><input type="number" id="cl-malla-galv-6" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Caps</div>
+      <div class="grid">
+        <div class="field"><label>Loop cap (lineal) ($)</label><input type="number" id="cl-loopcap" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Dome cap (terminal) ($)</label><input type="number" id="cl-domecap" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Herrajes y otros</div>
+      <div class="grid">
+        <div class="field"><label>Tension band ($)</label><input type="number" id="cl-tband" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Brace band ($)</label><input type="number" id="cl-bband" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Tension bar ($)</label><input type="number" id="cl-tbar" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Rail end ($)</label><input type="number" id="cl-railend" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Tie wire — paq. ($)</label><input type="number" id="cl-tiewire" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Tornillo ($)</label><input type="number" id="cl-tornillo" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+        <div class="field"><label>Bolsa cemento ($)</label><input type="number" id="cl-cemento" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()"></div>
+      </div>
+    </div>
+    <p style="font-size:13px;color:var(--text2);">Los precios se guardan automáticamente.</p>
+  </div>
+
+  <!-- ESTIMADO CHAINLINK -->
+  <div id="panel-estimado-chainlink" class="panel" style="display:none;">
+    <div class="card">
+      <div class="card-title">Cliente</div>
+      <div class="grid-2">
+        <div class="field"><label>Nombre del cliente</label><input type="text" id="cl-cliente" placeholder="Ej. Juan Pérez"></div>
+        <div class="field"><label>Fecha</label><input type="date" id="cl-fecha"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Configuración Chainlink</div>
+      <div class="grid">
+        <div class="field"><label>Pies lineales</label><input type="number" id="cl-pies" value="100" min="1" oninput="calcularCL()"></div>
+        <div class="field"><label>Color</label>
+          <select id="cl-color" onchange="calcularCL()">
+            <option value="negro">Negro</option>
+            <option value="verde">Verde</option>
+            <option value="galv">Galvanizado</option>
+          </select>
+        </div>
+        <div class="field"><label>Altura</label>
+          <select id="cl-altura" onchange="calcularCL()">
+            <option value="4">4 pies</option>
+            <option value="5">5 pies</option>
+            <option value="6">6 pies</option>
+          </select>
+        </div>
+        <div class="field"><label>Diámetro lineal</label>
+          <select id="cl-diametro" onchange="updateTopRailOptions();calcularCL()">
+            <option value="158">1⅝"</option>
+            <option value="2">2"</option>
+          </select>
+        </div>
+        <div class="field"><label>Diámetro top rail</label>
+          <select id="cl-toprail-diam" onchange="calcularCL()">
+            <option value="138">1-3/8"</option>
+            <option value="158">1-5/8"</option>
+          </select>
+        </div>
+        <div class="field"><label>¿Incluir cemento?</label>
+          <select id="cl-cementoToggle" onchange="calcularCL()">
+            <option value="si">Sí</option>
+            <option value="no">No</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Ajustes de cantidades</div>
+      <p class="section-note" style="margin-bottom:12px;">Usa números negativos para quitar, positivos para agregar.</p>
+      <div class="grid">
+        <div class="field"><label>Postes lineales</label><input type="number" id="cl-aj-plineal" value="0" step="1" oninput="calcularCL()"></div>
+        <div class="field"><label>Postes terminales</label><input type="number" id="cl-aj-pterm" value="0" step="1" oninput="calcularCL()"></div>
+        <div class="field"><label>Loop caps</label><input type="number" id="cl-aj-loop" value="0" step="1" oninput="calcularCL()"></div>
+        <div class="field"><label>Dome caps</label><input type="number" id="cl-aj-dome" value="0" step="1" oninput="calcularCL()"></div>
+        <div class="field"><label>Top rail (tiras)</label><input type="number" id="cl-aj-toprail" value="0" step="1" oninput="calcularCL()"></div>
+        <div class="field"><label>Rollos malla</label><input type="number" id="cl-aj-malla" value="0" step="1" oninput="calcularCL()"></div>
+        <div class="field"><label>Tension bands</label><input type="number" id="cl-aj-tband" value="0" step="1" oninput="calcularCL()"></div>
+        <div class="field"><label>Brace bands</label><input type="number" id="cl-aj-bband" value="0" step="1" oninput="calcularCL()"></div>
+        <div class="field"><label>Tension bars</label><input type="number" id="cl-aj-tbar" value="0" step="1" oninput="calcularCL()"></div>
+        <div class="field"><label>Rail ends</label><input type="number" id="cl-aj-railend" value="0" step="1" oninput="calcularCL()"></div>
+        <div class="field"><label>Paq. tie wire</label><input type="number" id="cl-aj-tiewire" value="0" step="1" oninput="calcularCL()"></div>
+        <div class="field"><label>Tornillos</label><input type="number" id="cl-aj-tornillo" value="0" step="1" oninput="calcularCL()"></div>
+        <div class="field"><label>Cemento (bolsas)</label><input type="number" id="cl-aj-cemento" value="0" step="1" oninput="calcularCL()"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Materiales necesarios</div>
+      <div class="metrics" id="clMetricsGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Desglose de costos</div>
+      <div class="line-items" id="clDesglose"></div>
+      <div class="total-row">
+        <span class="total-label">Total materiales</span>
+        <span class="total-val" id="clTotalVal">$0.00</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Tax</div>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+        <label style="display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer;">
+          <input type="checkbox" id="clTaxToggle" onchange="calcularCL()" style="width:22px;height:22px;accent-color:var(--accent);cursor:pointer;">
+          Incluir tax (7%)
+        </label>
+        <span id="clTaxMonto" style="font-size:15px;color:var(--text2);"></span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" onclick="copiarCL()">Copiar estimado</button>
+      <button class="btn" onclick="limpiarCL()">Limpiar</button>
+    </div>
+  </div>
+
+  <!-- DIBUJAR CHAINLINK -->
+  <div id="panel-dibujar-chainlink" class="panel" style="display:none;">
+
+    <div class="card">
+      <div class="card-title">Cliente</div>
+      <div class="grid-2">
+        <div class="field"><label>Nombre</label><input type="text" id="dib-cliente" placeholder="Ej. Juan Pérez"></div>
+        <div class="field"><label>Fecha</label><input type="date" id="dib-fecha"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Configuración</div>
+      <div class="grid">
+        <div class="field"><label>Color</label>
+          <select id="dib-color" onchange="dibCalcular()">
+            <option value="negro">Negro</option>
+            <option value="verde">Verde</option>
+            <option value="galv">Galvanizado</option>
+          </select>
+        </div>
+        <div class="field"><label>Altura</label>
+          <select id="dib-altura" onchange="dibCalcular()">
+            <option value="4">4 pies</option>
+            <option value="5">5 pies</option>
+            <option value="6">6 pies</option>
+          </select>
+        </div>
+        <div class="field"><label>Diámetro lineal</label>
+          <select id="dib-diametro" onchange="dibUpdateTopRail();dibCalcular()">
+            <option value="158">1&#8541;"</option>
+            <option value="2">2"</option>
+          </select>
+        </div>
+        <div class="field"><label>Top rail</label>
+          <select id="dib-toprail-diam" onchange="dibCalcular()">
+            <option value="138">1-3/8"</option>
+            <option value="158">1-5/8"</option>
+          </select>
+        </div>
+        <div class="field"><label>Cemento</label>
+          <select id="dib-cemento" onchange="dibCalcular()">
+            <option value="si">Si</option>
+            <option value="no">No</option>
+          </select>
+        </div>
+        <div class="field"><label>Tax (7%)</label>
+          <select id="dib-tax" onchange="dibCalcular()">
+            <option value="no">No</option>
+            <option value="si">Si</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Dibujo</div>
+      <p class="section-note" style="margin-bottom:10px;">Toca para agregar esquinas. Escribe los pies de cada tramo abajo. Marca tramos que son puertas.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <button class="btn btn-sm" onclick="dibNuevaCerca()">+ Nueva cerca</button>
+        <button class="btn btn-sm" onclick="dibCerrar()">Cerrar</button>
+        <button class="btn btn-sm" onclick="dibUndo()">Deshacer</button>
+        <button class="btn btn-sm" onclick="dibLimpiar()">Limpiar</button>
+      </div>
+      <canvas id="dibCanvas" width="900" height="600" style="width:min(100%, 750px);height:auto;background:#FAFBF7;border:1px solid var(--border);border-radius:8px;display:block;cursor:crosshair;touch-action:none;"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Tramos</div>
+      <div id="dibTramosList"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+        <span style="font-size:14px;font-weight:500;">Total pies</span>
+        <span id="dibTotalPies" style="font-size:22px;font-weight:600;color:var(--accent);font-family:'DM Mono',monospace;">0 pies</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Materiales necesarios</div>
+      <div id="dibMetrics" class="metrics"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Desglose de costos</div>
+      <div class="line-items" id="dibDesglose"></div>
+      <div class="total-row">
+        <span class="total-label">Total</span>
+        <span class="total-val" id="dibTotal">$0.00</span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" onclick="dibCopiar()">Copiar estimado</button>
+      <button class="btn" onclick="dibLimpiarTodo()">Limpiar todo</button>
+    </div>
+  </div>
+
+  <!-- FABRICACION PANEL -->
+  <div id="panel-fab-calculadora" class="panel" style="display:none;">
+
+    <div class="card">
+      <div class="card-title">Proyecto</div>
+      <div class="grid-2">
+        <div class="field"><label>Nombre del cliente</label><input type="text" id="fab-cliente" placeholder="Ej. Juan Pérez"></div>
+        <div class="field"><label>Fecha</label><input type="date" id="fab-fecha"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Configuración general</div>
+      <div class="grid">
+        <div class="field"><label>Tipo de tubo</label>
+          <select id="fab-tubo" onchange="calcularFab()">
+            <option value="2x2">2×2</option>
+            <option value="3x2">3×2</option>
+            <option value="4x2">4×2</option>
+          </select>
+        </div>
+        <div class="field"><label>Alto (pulgadas)</label>
+          <input type="number" id="fab-alto" value="70" min="1" oninput="calcularFab()">
+        </div>
+        <div class="field"><label>Pata enterrada (pulgadas)</label>
+          <input type="number" id="fab-pata" value="24" min="0" oninput="calcularFab()">
+        </div>
+      </div>
+    </div>
+
+    <!-- PANOS -->
+    <div class="card">
+      <div class="card-title">
+        <span>Paños fijos</span>
+        <button class="btn btn-sm" onclick="agregarPano()">+ Agregar paño</button>
+      </div>
+      <div id="panosList"></div>
+    </div>
+
+    <!-- PUERTAS FAB -->
+    <div class="card">
+      <div class="card-title">
+        <span>Puertas</span>
+        <button class="btn btn-sm" onclick="agregarPuertaFab()">+ Agregar puerta</button>
+      </div>
+      <div id="puertasFabList"></div>
+    </div>
+
+    <!-- RESUMEN MATERIALES -->
+    <div class="card">
+      <div class="card-title">Materiales totales</div>
+      <div id="fabMetrics" class="metrics"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Desglose por pieza</div>
+      <div id="fabDesglose"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" onclick="copiarFab()">Copiar lista de materiales</button>
+      <button class="btn" onclick="limpiarFab()">Limpiar</button>
+    </div>
+  </div>
+
+<div class="toast" id="toast">¡Estimado copiado!</div>
+
+<!-- Modal estimado -->
+<div id="modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1000;padding:1rem;align-items:center;justify-content:center;">
+  <div style="background:var(--surface);border-radius:var(--radius);padding:1.5rem;max-width:600px;width:100%;max-height:90vh;display:flex;flex-direction:column;gap:1rem;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:15px;font-weight:600;">Estimado listo</span>
+      <button onclick="cerrarModal()" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text2);">✕</button>
+    </div>
+    <textarea id="modalTexto" style="width:100%;height:320px;font-family:monospace;font-size:13px;padding:10px;border:1px solid var(--border);border-radius:8px;resize:none;line-height:1.6;" readonly></textarea>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="copiarDesdeModal()">Copiar al portapapeles</button>
+      <button class="btn" onclick="cerrarModal()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TAMANOS = [3,4,5,6,7,8];
+let puertas = [];
+
+// Build door price table
+function buildPuertaPrecios() {
+  const tbody = document.getElementById('puertaPrecios');
+  tbody.innerHTML = TAMANOS.map(t => `
+    <tr>
+      <td style="padding:7px 10px;border:1px solid var(--border);font-weight:500;">${t}'</td>
+      <td style="padding:7px 10px;border:1px solid var(--border);"><input type="number" id="pp-puerta-${t}-sp-sc" min="0" step="0.01" placeholder="0.00" oninput="calcular()" style="width:100%;padding:5px 7px;font-size:13px;border:1px solid var(--border);border-radius:6px;background:var(--surface2);"></td>
+      <td style="padding:7px 10px;border:1px solid var(--border);"><input type="number" id="pp-puerta-${t}-sp-cc" min="0" step="0.01" placeholder="0.00" oninput="calcular()" style="width:100%;padding:5px 7px;font-size:13px;border:1px solid var(--border);border-radius:6px;background:var(--surface2);"></td>
+      <td style="padding:7px 10px;border:1px solid var(--border);"><input type="number" id="pp-puerta-${t}-p-sc" min="0" step="0.01" placeholder="0.00" oninput="calcular()" style="width:100%;padding:5px 7px;font-size:13px;border:1px solid var(--border);border-radius:6px;background:var(--surface2);"></td>
+      <td style="padding:7px 10px;border:1px solid var(--border);"><input type="number" id="pp-puerta-${t}-p-cc" min="0" step="0.01" placeholder="0.00" oninput="calcular()" style="width:100%;padding:5px 7px;font-size:13px;border:1px solid var(--border);border-radius:6px;background:var(--surface2);"></td>
+    </tr>`).join('');
+}
+
+let currentMain = 'durafence';
+let currentSubDF = 'precios-durafence';
+let currentSubPVC = 'precios-pvc';
+const allPanels = ['panel-precios-durafence','panel-estimado','panel-precios-pvc','panel-estimado-pvc','panel-precios-chainlink','panel-estimado-chainlink','panel-fab-calculadora'];
+let currentSubCL = 'precios-chainlink'; // dibujar-chainlink is the calc tab
+
+function switchMain(main, btn) {
+  currentMain = main;
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('subtabs-durafence').style.display = main === 'durafence' ? 'flex' : 'none';
+  document.getElementById('subtabs-pvc').style.display = main === 'pvc' ? 'flex' : 'none';
+  document.getElementById('subtabs-chainlink').style.display = main === 'chainlink' ? 'flex' : 'none';
+  document.getElementById('subtabs-fab').style.display = main === 'fab' ? 'flex' : 'none';
+  allPanels.forEach(id => document.getElementById(id).style.display = 'none');
+  if (main === 'durafence') {
+    document.getElementById('panel-' + currentSubDF).style.display = 'block';
+    document.querySelectorAll('#subtabs-durafence .tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#subtabs-durafence .tab')[currentSubDF === 'precios-durafence' ? 0 : 1].classList.add('active');
+    if (currentSubDF === 'estimado') calcular();
+  } else if (main === 'pvc') {
+    document.getElementById('panel-' + currentSubPVC).style.display = 'block';
+    document.querySelectorAll('#subtabs-pvc .tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#subtabs-pvc .tab')[currentSubPVC === 'precios-pvc' ? 0 : 1].classList.add('active');
+    if (currentSubPVC === 'estimado-pvc') calcularPVC();
+  } else if (main === 'chainlink') {
+    if (currentSubCL === 'estimado-chainlink') currentSubCL = 'dibujar-chainlink';
+    document.getElementById('panel-' + currentSubCL).style.display = 'block';
+    document.querySelectorAll('#subtabs-chainlink .tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#subtabs-chainlink .tab')[currentSubCL === 'precios-chainlink' ? 0 : 1].classList.add('active');
+    if (currentSubCL === 'dibujar-chainlink') dibCalcular();
+dibInit();
+  } else if (main === 'fab') {
+    document.getElementById('panel-fab-calculadora').style.display = 'block';
+    document.querySelectorAll('#subtabs-fab .tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#subtabs-fab .tab')[0].classList.add('active');
+    calcularFab();
+  }
+}
+
+function switchSub(name, btn, main) {
+  allPanels.forEach(id => document.getElementById(id).style.display = 'none');
+  document.getElementById('panel-' + name).style.display = 'block';
+  // Only remove active from the correct subtab bar
+  const subtabsId = main === 'durafence' ? 'subtabs-durafence' : main === 'pvc' ? 'subtabs-pvc' : main === 'chainlink' ? 'subtabs-chainlink' : 'subtabs-fab';
+  document.querySelectorAll('#' + subtabsId + ' .tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (main === 'durafence') currentSubDF = name;
+  else if (main === 'pvc') currentSubPVC = name;
+  else if (main === 'chainlink') currentSubCL = name;
+  if (name === 'estimado') calcular();
+  if (name === 'estimado-pvc') calcularPVC();
+  if (name === 'dibujar-chainlink') dibCalcular();
+}
+
+function gv(id) { const el = document.getElementById(id); return el ? (parseFloat(el.value) || 0) : 0; }
+
+function updateColorOptions() {
+  const tipo = document.getElementById('panelTipo').value;
+  const sel = document.getElementById('panelColor');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="blanco">Blanco</option><option value="bronze">Bronze</option>';
+  if (tipo === 'ancho') sel.innerHTML += '<option value="madera">Color madera</option>';
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+}
+
+function agregarPuerta() {
+  puertas.push({ tamano: 3, pintada: false, caja: true, bisagra: 'ajustable', numBisagras: 2, yale: true, baston: true });
+  renderPuertas();
+}
+
+function eliminarPuerta(i) {
+  puertas.splice(i, 1);
+  renderPuertas();
+}
+
+function renderPuertas() {
+  const c = document.getElementById('puertasList');
+  if (puertas.length === 0) {
+    c.innerHTML = '<p style="font-size:13px;color:var(--text2);padding:6px 0;">Sin puertas agregadas.</p>';
+    calcular(); return;
+  }
+  c.innerHTML = puertas.map((p, i) => `
+    <div class="puerta-block">
+      <div class="puerta-header">
+        <span>Puerta #${i+1}</span>
+        <button class="btn btn-danger" onclick="eliminarPuerta(${i})">✕ Eliminar</button>
+      </div>
+      <div class="grid">
+        <div class="field"><label>Tamaño</label>
+          <select onchange="puertas[${i}].tamano=parseInt(this.value);calcular()">
+            ${TAMANOS.map(t => `<option value="${t}" ${p.tamano===t?'selected':''}>${t} pies</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label>Pintada</label>
+          <select onchange="puertas[${i}].pintada=this.value==='si';calcular()">
+            <option value="no" ${!p.pintada?'selected':''}>Sin pintar</option>
+            <option value="si" ${p.pintada?'selected':''}>Pintada</option>
+          </select>
+        </div>
+        <div class="field"><label>Caja para yale</label>
+          <select onchange="puertas[${i}].caja=this.value==='si';calcular()">
+            <option value="si" ${p.caja?'selected':''}>Con caja</option>
+            <option value="no" ${!p.caja?'selected':''}>Sin caja</option>
+          </select>
+        </div>
+        <div class="field"><label>Bisagras</label>
+          <select onchange="puertas[${i}].bisagra=this.value;calcular()">
+            <option value="ajustable" ${p.bisagra==='ajustable'?'selected':''}>Ajustable</option>
+            <option value="libro" ${p.bisagra==='libro'?'selected':''}>De libro</option>
+          </select>
+        </div>
+        <div class="field"><label>Cantidad bisagras</label>
+          <input type="number" value="${p.numBisagras}" min="1" step="1" oninput="puertas[${i}].numBisagras=parseInt(this.value)||2;calcular()">
+        </div>
+        <div class="field"><label>Yale</label>
+          <select onchange="puertas[${i}].yale=this.value==='si';calcular()">
+            <option value="si" ${p.yale?'selected':''}>Sí</option>
+            <option value="no" ${!p.yale?'selected':''}>No</option>
+          </select>
+        </div>
+        <div class="field"><label>Bastón</label>
+          <select onchange="puertas[${i}].baston=this.value==='si';calcular()">
+            <option value="si" ${p.baston?'selected':''}>Sí</option>
+            <option value="no" ${!p.baston?'selected':''}>No</option>
+          </select>
+        </div>
+      </div>
+    </div>`).join('');
+  calcular();
+}
+
+function calcular() {
+  const pies = gv('pies');
+  const esp = parseInt(document.getElementById('espaciado').value);
+  const nLineas = parseInt(document.getElementById('numLineas').value);
+  const posteTipo = document.getElementById('posteTipo').value;
+  const lineaTipo = document.getElementById('lineaTipo').value;
+  const tornTipo = document.getElementById('tornTipo').value;
+  const panelTipo = document.getElementById('panelTipo').value;
+  const panelColor = document.getElementById('panelColor').value;
+
+  // Restar pies de puertas para líneas
+  let piesPuertas = 0;
+  puertas.forEach(p => { piesPuertas += p.tamano; });
+  const piesConLineas = Math.max(0, pies - piesPuertas);
+  const ajPostes = parseInt(document.getElementById('aj-postes').value) || 0;
+  const nPostes = Math.max(0, Math.ceil(pies / esp) + 1 + ajPostes);
+  const ajTapas = parseInt(document.getElementById('aj-tapas').value) || 0;
+  const ajCemento = parseInt(document.getElementById('aj-cemento').value) || 0;
+  const ajLineas = parseInt(document.getElementById('aj-lineas').value) || 0;
+  const ajPaneles = parseInt(document.getElementById('aj-paneles').value) || 0;
+  const ajTornLinea = parseInt(document.getElementById('aj-torn-linea').value) || 0;
+  const ajTornPanel = parseInt(document.getElementById('aj-torn-panel').value) || 0;
+
+  const nTapas = Math.max(0, nPostes + ajTapas);
+  const cementoOn = document.getElementById('cementoToggle').value === 'si';
+  const nCemento = cementoOn ? Math.max(0, nPostes + ajCemento) : 0;
+  const nLineasTotal = Math.max(0, Math.ceil(piesConLineas / 24 * nLineas) + ajLineas);
+
+  const mult = panelTipo === 'estrecho' ? 2.2 : 1.9;
+  const nPaneles = Math.max(0, Math.ceil(Math.round(pies * mult * 100) / 100) + ajPaneles);
+
+  const tornLineaUnd = nPostes * nLineas;
+  const tornLineaPaq = Math.max(0, Math.ceil(tornLineaUnd / 100) + ajTornLinea);
+  let tornPorPanel = nLineas === 2 ? (tornTipo==='sencillo'?2:4) : (tornTipo==='sencillo'?3:6);
+  const tornPanelUnd = nPaneles * tornPorPanel;
+  const tornPanelPaq = Math.max(0, Math.ceil(tornPanelUnd / 100) + ajTornPanel);
+
+  // Precios cerca
+  const pPoste = posteTipo==='sp' ? gv('pp-poste-sp') : gv('pp-poste-p');
+  const pLinea = lineaTipo==='sp' ? gv('pp-linea-sp') : gv('pp-linea-p');
+  const panelPriceId = panelTipo==='estrecho' ? 'pp-panel-e-'+panelColor : 'pp-panel-a-'+panelColor;
+  const pPanel = gv(panelPriceId);
+
+  const cPostes = nPostes * pPoste;
+  const cTapas = nTapas * gv('pp-tapa');
+  const cCemento = nCemento * gv('pp-cemento');
+  const cLineas = nLineasTotal * pLinea;
+  const cPaneles = nPaneles * pPanel;
+  const cTornLinea = tornLineaPaq * gv('pp-torn-linea');
+  const cTornPanel = tornPanelPaq * gv('pp-torn-panel');
+
+  // Puertas
+  let desgloseItemsPuertas = [];
+  let cPuertasTotal = 0;
+  puertas.forEach((p, i) => {
+    const pintKey = p.pintada ? 'p' : 'sp';
+    const cajaKey = p.caja ? 'cc' : 'sc';
+    const pPuerta = gv('pp-puerta-' + p.tamano + '-' + pintKey + '-' + cajaKey);
+    const pBisagra = p.bisagra==='ajustable' ? gv('pp-bis-aj') : gv('pp-bis-lib');
+    const cVis = p.numBisagras * pBisagra;
+    const cYale = p.yale ? gv('pp-yale') : 0;
+    const cBaston = p.baston ? gv('pp-baston') : 0;
+    const cPuerta = pPuerta + cVis + cYale + cBaston;
+    cPuertasTotal += cPuerta;
+
+    const desc = 'Puerta #'+(i+1)+' '+p.tamano+"' ("+(p.pintada?'pintada':'sin pintar')+', '+(p.caja?'con caja':'sin caja')+')';
+    desgloseItemsPuertas.push([desc, pPuerta]);
+    desgloseItemsPuertas.push([`  Bisagras ×${p.numBisagras} (${p.bisagra})`, cVis]);
+    if (p.yale) desgloseItemsPuertas.push([`  Yale`, cYale]);
+    if (p.baston) desgloseItemsPuertas.push(['  Bastón', cBaston]);
+  });
+
+  const total = cPostes + cTapas + cCemento + cLineas + cPaneles + cTornLinea + cTornPanel + cPuertasTotal;
+
+  const colorLabel = panelColor==='madera' ? 'Color madera' : panelColor.charAt(0).toUpperCase()+panelColor.slice(1);
+  const panelLabel = (panelTipo==='estrecho'?'Estrecho':'Ancho') + ' ' + colorLabel;
+
+  // Metrics
+  const metrics = [
+    ['Postes', nPostes, ''],
+    ['Tapas', nTapas, ''],
+    ['Cemento', nCemento, 'bolsas'],
+    ["Líneas 24'", nLineasTotal, piesConLineas+"' con líneas"],
+    ['Paneles', nPaneles, panelLabel],
+    ['Paq. torn. línea', tornLineaPaq, tornLineaUnd+' und'],
+    ['Paq. torn. panel', tornPanelPaq, tornPanelUnd+' und'],
+  ];
+  document.getElementById('metricsGrid').innerHTML = metrics.map(([l,v,s]) =>
+    '<div class="metric"><div class="metric-label">'+l+'</div><div class="metric-value">'+v+'</div>'+(s?'<div class="metric-sub">'+s+'</div>':'')+'</div>'
+  ).join('');
+
+  // Desglose
+  const items = [
+    ['Postes ×'+nPostes+' ('+(posteTipo==='sp'?'sin pintar':'pintados')+')', cPostes],
+    ['Tapas ×'+nTapas, cTapas],
+    ['Cemento ×'+nCemento+' bolsas', cCemento],
+    ['Líneas ×'+nLineasTotal+' ('+(lineaTipo==='sp'?'sin pintar':'pintadas')+')', cLineas],
+    ['Paneles '+panelLabel+' ×'+nPaneles, cPaneles],
+    ['Torn. línea ×'+tornLineaPaq+' paq. ('+tornLineaUnd+' und)', cTornLinea],
+    ['Torn. panel ×'+tornPanelPaq+' paq. ('+tornPorPanel+'/panel, '+tornTipo+')', cTornPanel],
+    ...desgloseItemsPuertas,
+  ];
+  document.getElementById('desglose').innerHTML = items.map(([l,v]) =>
+    '<div class="line-item"><span class="line-label">'+l+'</span><span class="line-val">$'+v.toFixed(2)+'</span></div>'
+  ).join('');
+  const taxOn = document.getElementById('taxToggle') && document.getElementById('taxToggle').checked;
+  const taxMonto = taxOn ? total * 0.07 : 0;
+  const totalConTax = total + taxMonto;
+  if (document.getElementById('taxMonto')) {
+    document.getElementById('taxMonto').textContent = taxOn ? 'Tax: $' + taxMonto.toFixed(2) : '';
+  }
+  document.getElementById('totalVal').textContent = '$' + totalConTax.toFixed(2);
+}
+
+function limpiar() {
+  document.getElementById('cliente').value = '';
+  document.getElementById('pies').value = 150;
+  document.getElementById('espaciado').value = '6';
+  document.getElementById('numLineas').value = '3';
+  document.getElementById('posteTipo').value = 'sp';
+  document.getElementById('lineaTipo').value = 'sp';
+  document.getElementById('tornTipo').value = 'sencillo';
+  document.getElementById('cementoToggle').value = 'si';
+  ['aj-postes','aj-tapas','aj-cemento','aj-lineas','aj-paneles','aj-torn-linea','aj-torn-panel'].forEach(id => document.getElementById(id).value = 0);
+  document.getElementById('panelTipo').value = 'estrecho';
+  document.getElementById('panelColor').value = 'blanco';
+  updateColorOptions();
+  if(document.getElementById('taxToggle')) document.getElementById('taxToggle').checked = false;
+  puertas = [];
+  renderPuertas();
+}
+
+function buildTxt() {
+  const cliente = document.getElementById('cliente').value || 'Cliente';
+  const fecha = document.getElementById('fecha').value || new Date().toLocaleDateString('es');
+  const pies = document.getElementById('pies').value;
+  const esp = document.getElementById('espaciado').value;
+  const nLineas = document.getElementById('numLineas').value;
+  let txt = 'ESTIMADO DURAFENCE\n';
+  txt += 'Cliente: '+cliente+'\nFecha: '+fecha+'\n\n';
+  txt += 'Cerca: '+pies+' pies lineales — postes cada '+esp+'" — '+nLineas+' líneas\n\n';
+  txt += 'MATERIALES Y COSTOS:\n';
+  document.querySelectorAll('#desglose .line-item').forEach(el => {
+    txt += '  '+el.querySelector('.line-label').textContent+': '+el.querySelector('.line-val').textContent+'\n';
+  });
+  const taxOnC = document.getElementById('taxToggle') && document.getElementById('taxToggle').checked;
+  const totalBase = parseFloat(document.getElementById('totalVal').textContent.replace('$',''));
+  if (taxOnC) {
+    const baseC = totalBase / 1.07;
+    txt += '\nSubtotal: $' + baseC.toFixed(2);
+    txt += '\nTax (7%): $' + (totalBase - baseC).toFixed(2);
+  }
+  txt += '\nTOTAL: ' + document.getElementById('totalVal').textContent;
+  return txt;
+}
+
+function copiar() {
+  const txt = buildTxt();
+  document.getElementById('modalTexto').value = txt;
+  document.getElementById('modal').style.display = 'flex';
+}
+
+function cerrarModal() {
+  document.getElementById('modal').style.display = 'none';
+}
+
+function copiarDesdeModal() {
+  const txt = document.getElementById('modalTexto').value;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(txt).then(() => {
+      const t = document.getElementById('toast');
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }).catch(() => fallbackCopy(txt));
+  } else {
+    fallbackCopy(txt);
+  }
+}
+
+function fallbackCopy(txt) {
+  const ta = document.getElementById('modalTexto');
+  ta.select();
+  ta.setSelectionRange(0, 99999);
+  document.execCommand('copy');
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===== PVC FENCE =====
+const PVC_TAMANOS = [4,5,6];
+let pvcPuertas = [];
+
+function buildPvcPuertaPrecios() {
+  const tbody = document.getElementById('pvcPuertaPrecios');
+  tbody.innerHTML = PVC_TAMANOS.map(t => `
+    <tr>
+      <td style="padding:7px 10px;border:1px solid var(--border);font-weight:500;">${t}'</td>
+      <td style="padding:7px 10px;border:1px solid var(--border);"><input type="number" id="pvc-puerta-${t}" min="0" step="0.01" placeholder="0.00" oninput="calcularPVC()" style="width:100%;padding:5px 7px;font-size:13px;border:1px solid var(--border);border-radius:6px;background:var(--surface2);"></td>
+    </tr>`).join('');
+}
+
+function agregarPuertaPVC() {
+  pvcPuertas.push({ tamano: 4, numBisagras: 2, latch: true });
+  renderPuertasPVC();
+}
+
+function eliminarPuertaPVC(i) {
+  pvcPuertas.splice(i, 1);
+  renderPuertasPVC();
+}
+
+function renderPuertasPVC() {
+  const c = document.getElementById('pvcPuertasList');
+  if (pvcPuertas.length === 0) {
+    c.innerHTML = '<p style="font-size:13px;color:var(--text2);padding:6px 0;">Sin puertas agregadas.</p>';
+    calcularPVC(); return;
+  }
+  c.innerHTML = pvcPuertas.map((p, i) => `
+    <div class="puerta-block">
+      <div class="puerta-header">
+        <span>Puerta PVC #${i+1}</span>
+        <button class="btn btn-danger" onclick="eliminarPuertaPVC(${i})">✕ Eliminar</button>
+      </div>
+      <div class="grid">
+        <div class="field"><label>Tamaño</label>
+          <select onchange="pvcPuertas[${i}].tamano=parseInt(this.value);calcularPVC()">
+            ${PVC_TAMANOS.map(t => `<option value="${t}" ${p.tamano===t?'selected':''}>${t} pies</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label>Bisagras</label>
+          <input type="number" value="${p.numBisagras}" min="1" step="1" oninput="pvcPuertas[${i}].numBisagras=parseInt(this.value)||2;calcularPVC()">
+        </div>
+        <div class="field"><label>Latch</label>
+          <select onchange="pvcPuertas[${i}].latch=this.value==='si';calcularPVC()">
+            <option value="si" ${p.latch?'selected':''}>Sí</option>
+            <option value="no" ${!p.latch?'selected':''}>No</option>
+          </select>
+        </div>
+      </div>
+    </div>`).join('');
+  calcularPVC();
+}
+
+function calcularPVC() {
+  const pies = parseFloat(document.getElementById('pvc-pies').value) || 0;
+  const cementoOn = document.getElementById('pvc-cementoToggle').value === 'si';
+
+  const ajPostes   = parseInt(document.getElementById('pvc-aj-postes').value) || 0;
+  const ajTapas    = parseInt(document.getElementById('pvc-aj-tapas').value) || 0;
+  const ajCemento  = parseInt(document.getElementById('pvc-aj-cemento').value) || 0;
+  const ajRails    = parseInt(document.getElementById('pvc-aj-rails').value) || 0;
+  const ajUChannel = parseInt(document.getElementById('pvc-aj-uchannel').value) || 0;
+  const ajPickets  = parseInt(document.getElementById('pvc-aj-pickets').value) || 0;
+
+  // Restar pies de puertas para secciones
+  let piesPuertas = 0;
+  pvcPuertas.forEach(p => piesPuertas += p.tamano);
+  const piesConSecciones = Math.max(0, pies - piesPuertas);
+
+  const nSecciones = Math.ceil(piesConSecciones / 6);
+  const nPostes    = Math.max(0, nSecciones + 1 + ajPostes);
+  const nTapas     = Math.max(0, nPostes + ajTapas);
+  const nCemento   = cementoOn ? Math.max(0, nPostes + ajCemento) : 0;
+  const nRails     = Math.max(0, nSecciones * 2 + ajRails);
+  const nUChannel  = Math.max(0, nSecciones * 2 + ajUChannel);
+  const nPicketsPaq = Math.max(0, nSecciones + ajPickets);
+
+  // Precios
+  const pPoste    = gv('pvc-poste');
+  const pTapa     = gv('pvc-tapa');
+  const pCemento  = gv('pvc-cemento');
+  const pRail     = gv('pvc-rail');
+  const pUChannel = gv('pvc-uchannel');
+  const pPickets  = gv('pvc-pickets');
+
+  const cPostes   = nPostes * pPoste;
+  const cTapas    = nTapas * pTapa;
+  const cCemento  = nCemento * pCemento;
+  const cRails    = nRails * pRail;
+  const cUChannel = nUChannel * pUChannel;
+  const cPickets  = nPicketsPaq * pPickets;
+
+  // Puertas
+  let desgloseItemsPuertas = [];
+  let cPuertasTotal = 0;
+  pvcPuertas.forEach((p, i) => {
+    const pPuerta   = gv('pvc-puerta-' + p.tamano);
+    const cBisagras = p.numBisagras * gv('pvc-bisagra');
+    const cLatch    = p.latch ? gv('pvc-latch') : 0;
+    const cPuerta   = pPuerta + cBisagras + cLatch;
+    cPuertasTotal += cPuerta;
+    desgloseItemsPuertas.push(['Puerta PVC #'+(i+1)+' '+p.tamano+"'", pPuerta]);
+    desgloseItemsPuertas.push(['  Bisagras ×'+p.numBisagras, cBisagras]);
+    if (p.latch) desgloseItemsPuertas.push(['  Latch', cLatch]);
+  });
+
+  const total = cPostes + cTapas + cCemento + cRails + cUChannel + cPickets + cPuertasTotal;
+
+  // Tax
+  const taxOn = document.getElementById('pvcTaxToggle') && document.getElementById('pvcTaxToggle').checked;
+  const taxMonto = taxOn ? total * 0.07 : 0;
+  const totalConTax = total + taxMonto;
+  if (document.getElementById('pvcTaxMonto')) {
+    document.getElementById('pvcTaxMonto').textContent = taxOn ? 'Tax: $' + taxMonto.toFixed(2) : '';
+  }
+
+  // Metrics
+  const metrics = [
+    ['Postes', nPostes, ''],
+    ['Tapas', nTapas, ''],
+    ['Cemento', nCemento, 'bolsas'],
+    ['Rails', nRails, '2 por sección'],
+    ['U Channels', nUChannel, '2 por sección'],
+    ['Paq. Pickets', nPicketsPaq, nPicketsPaq*11+' pickets'],
+  ];
+  document.getElementById('pvcMetricsGrid').innerHTML = metrics.map(([l,v,s]) =>
+    '<div class="metric"><div class="metric-label">'+l+'</div><div class="metric-value">'+v+'</div>'+(s?'<div class="metric-sub">'+s+'</div>':'')+'</div>'
+  ).join('');
+
+  // Desglose
+  const items = [
+    ['Postes ×'+nPostes, cPostes],
+    ['Tapas ×'+nTapas, cTapas],
+    ...(cementoOn ? [['Cemento ×'+nCemento+' bolsas', cCemento]] : []),
+    ['Rails ×'+nRails, cRails],
+    ['U Channel ×'+nUChannel, cUChannel],
+    ['Pickets ×'+nPicketsPaq+' paq. ('+nPicketsPaq*11+' und)', cPickets],
+    ...desgloseItemsPuertas,
+  ];
+  document.getElementById('pvcDesglose').innerHTML = items.map(([l,v]) =>
+    '<div class="line-item"><span class="line-label">'+l+'</span><span class="line-val">$'+v.toFixed(2)+'</span></div>'
+  ).join('');
+  document.getElementById('pvcTotalVal').textContent = '$'+totalConTax.toFixed(2);
+}
+
+function copiarPVC() {
+  const cliente = document.getElementById('pvc-cliente').value || 'Cliente';
+  const fecha = document.getElementById('pvc-fecha').value || new Date().toLocaleDateString('es');
+  const pies = document.getElementById('pvc-pies').value;
+  let txt = 'ESTIMADO PVC FENCE\n';
+  txt += 'Cliente: '+cliente+'\nFecha: '+fecha+'\n\n';
+  txt += 'Cerca: '+pies+' pies lineales — postes cada 6"\n\n';
+  txt += 'MATERIALES Y COSTOS:\n';
+  document.querySelectorAll('#pvcDesglose .line-item').forEach(el => {
+    txt += '  '+el.querySelector('.line-label').textContent+': '+el.querySelector('.line-val').textContent+'\n';
+  });
+  const taxOn = document.getElementById('pvcTaxToggle') && document.getElementById('pvcTaxToggle').checked;
+  const totalConTax = parseFloat(document.getElementById('pvcTotalVal').textContent.replace('$',''));
+  if (taxOn) {
+    const base = totalConTax / 1.07;
+    txt += '\nSubtotal: $' + base.toFixed(2);
+    txt += '\nTax (7%): $' + (totalConTax - base).toFixed(2);
+  }
+  txt += '\nTOTAL: ' + document.getElementById('pvcTotalVal').textContent;
+  document.getElementById('modalTexto').value = txt;
+  document.getElementById('modal').style.display = 'flex';
+}
+
+function limpiarPVC() {
+  document.getElementById('pvc-cliente').value = '';
+  document.getElementById('pvc-pies').value = 100;
+  document.getElementById('pvc-cementoToggle').value = 'si';
+  if(document.getElementById('pvcTaxToggle')) document.getElementById('pvcTaxToggle').checked = false;
+  ['pvc-aj-postes','pvc-aj-tapas','pvc-aj-cemento','pvc-aj-rails','pvc-aj-uchannel','pvc-aj-pickets'].forEach(id => document.getElementById(id).value = 0);
+  pvcPuertas = [];
+  renderPuertasPVC();
+}
+
+// ===== CHAINLINK =====
+
+const CL_DIAMETROS_LINEAL = ['138','158'];
+const CL_COLORES = ['negro','verde','galv'];
+const CL_ALTURAS = [4,5,6];
+
+function buildChainlinkPostesLineales() {
+  const tbody = document.getElementById('cl-postes-lineales-precios');
+  if (!tbody) return;
+  const rows = [
+    {key:'158', label:'1⅝"'},
+    {key:'2', label:'2"'},
+  ];
+  tbody.innerHTML = rows.map(r => {
+    let cells = '<td style="padding:7px 10px;border:1px solid var(--border);font-weight:500;">'+r.label+'</td>';
+    CL_COLORES.forEach(c => {
+      CL_ALTURAS.forEach(a => {
+        cells += `<td style="padding:5px;border:1px solid var(--border);"><input type="number" id="cl-plineal-${r.key}-${c}-${a}" min="0" step="0.01" placeholder="0.00" oninput="calcularCL()" style="width:70px;padding:5px;font-size:12px;border:1px solid var(--border);border-radius:5px;background:var(--surface2);"></td>`;
+      });
+    });
+    return '<tr>'+cells+'</tr>';
+  }).join('');
+}
+
+function gvCL(id) { const el = document.getElementById(id); return el ? (parseFloat(el.value)||0) : 0; }
+function posteAlturaLabel(a) { return a===4?'(postes 6\')':a===5?'(postes 7\')':'(postes 8\')'; }
+
+function updateTopRailOptions() {
+  const sel = document.getElementById('cl-toprail-diam');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="138">1-3/8"</option><option value="158">1-5/8"</option>';
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+}
+
+function calcularCL() {
+  const pies = parseFloat(document.getElementById('cl-pies').value) || 0;
+  const color = document.getElementById('cl-color').value;
+  const altura = parseInt(document.getElementById('cl-altura').value);
+  const diametro = document.getElementById('cl-diametro').value;
+  const toprailDiam = document.getElementById('cl-toprail-diam').value;
+  const cementoOn = document.getElementById('cl-cementoToggle').value === 'si';
+
+  // Ajustes
+  const ajPlineal = parseInt(document.getElementById('cl-aj-plineal').value)||0;
+  const ajPterm = parseInt(document.getElementById('cl-aj-pterm').value)||0;
+  const ajLoop = parseInt(document.getElementById('cl-aj-loop').value)||0;
+  const ajDome = parseInt(document.getElementById('cl-aj-dome').value)||0;
+  const ajToprail = parseInt(document.getElementById('cl-aj-toprail').value)||0;
+  const ajMalla = parseInt(document.getElementById('cl-aj-malla').value)||0;
+  const ajTband = parseInt(document.getElementById('cl-aj-tband').value)||0;
+  const ajBband = parseInt(document.getElementById('cl-aj-bband').value)||0;
+  const ajTbar = parseInt(document.getElementById('cl-aj-tbar').value)||0;
+  const ajRailend = parseInt(document.getElementById('cl-aj-railend').value)||0;
+  const ajTiewire = parseInt(document.getElementById('cl-aj-tiewire').value)||0;
+  const ajTornillo = parseInt(document.getElementById('cl-aj-tornillo').value)||0;
+  const ajCemento = parseInt(document.getElementById('cl-aj-cemento').value)||0;
+
+  // Cálculos base
+  // El sistema base asume: 2 extremos + intermedios cada 100'
+  // pero el dibujo puede pasar esquinas y extremos reales via ajPterm
+  // Necesitamos saber cuántos son extremos vs esquinas/intermedios
+  // Por defecto: 2 extremos, el resto son esquinas/intermedios
+  const nIntermediosBase = Math.max(0, Math.floor((pies - 0.01) / 100));
+  const nPtermBase = 2 + nIntermediosBase;
+  const nPterm = Math.max(0, nPtermBase + ajPterm);
+
+  // Para el cálculo de herrajes necesitamos distinguir:
+  // - nExtremos: siempre 2 (inicio y final), a menos que ajuste diga otra cosa
+  // - nEsquinasIntermedios: el resto de terminales (esquinas + intermedios en tramos)
+  // El ajuste de terminales viene del dibujo e incluye esquinas e intermedios reales
+  const nExtremos = 2;
+  const nEsquinasYIntermedios = Math.max(0, nPterm - nExtremos);
+
+  // Postes lineales — calculado por tramo si vienen del dibujo
+  let nPlinealBase = 0;
+  if (dibTramosAplicados && dibTramosAplicados.length > 0) {
+    // Per tramo: floor(pies/10) - 1 (los 2 terminales de los extremos del tramo no cuentan)
+    // But terminals are shared between tramos, so:
+    // lineales por tramo = max(0, floor(pies/10) - 1)
+    dibTramosAplicados.forEach(tp => {
+      nPlinealBase += Math.max(0, Math.floor(tp / 10) - 1);
+    });
+  } else {
+    const nPostesTotal = Math.ceil(pies/10) + 1;
+    nPlinealBase = Math.max(0, nPostesTotal - nPtermBase);
+  }
+  const nPlineal = Math.max(0, nPlinealBase + ajPlineal);
+
+  // Caps
+  const nLoopFinal = Math.max(0, nPlineal + ajLoop);
+  const nDomeFinal = Math.max(0, nPterm + ajDome);
+
+  // Top rail: tiras de 21'
+  const nToprailBase = Math.ceil(pies / 21);
+  const nToprail = Math.max(0, nToprailBase + ajToprail);
+
+  // Malla: rollos de 50'
+  const nMallaBase = Math.ceil(pies / 50);
+  const nMalla = Math.max(0, nMallaBase + ajMalla);
+
+  // Tension bands:
+  // - extremos: tbandPorAltura × 1 lado
+  // - esquinas e intermedios: tbandPorAltura × 2 lados
+  const tbandPorTerm = altura === 4 ? 3 : altura === 5 ? 4 : 5;
+  const nTbandCalc = (nExtremos * tbandPorTerm) + (nEsquinasYIntermedios * tbandPorTerm * 2);
+  const nTband = Math.max(0, nTbandCalc + ajTband);
+
+  // Brace bands: 1 por extremo, 2 por esquina/intermedio
+  const nBbandCalc = (nExtremos * 1) + (nEsquinasYIntermedios * 2);
+  const nBband = Math.max(0, nBbandCalc + ajBband);
+
+  // Tension bars: 1 por extremo, 2 por esquina/intermedio
+  const nTbarCalc = (nExtremos * 1) + (nEsquinasYIntermedios * 2);
+  const nTbar = Math.max(0, nTbarCalc + ajTbar);
+
+  // Rail ends: 1 por extremo, 2 por esquina/intermedio
+  const nRailendCalc = (nExtremos * 1) + (nEsquinasYIntermedios * 2);
+  const nRailend = Math.max(0, nRailendCalc + ajRailend);
+
+  // Tie wire: 1 paq cada 100'
+  const nTiewireBase = Math.ceil(pies / 100);
+  const nTiewire = Math.max(0, nTiewireBase + ajTiewire);
+
+  // Tornillos: 1 por cada brace band + 1 por cada tension band
+  const nTornilloBase = nBband + nTband;
+  const nTornillo = Math.max(0, nTornilloBase + ajTornillo);
+
+  // Cemento: 1 por poste (lineales + terminales)
+  const nCementoBase = nPlineal + nPterm;
+  const nCemento = cementoOn ? Math.max(0, nCementoBase + ajCemento) : 0;
+
+  // Precios
+  const pPlineal = gvCL('cl-plineal-'+diametro+'-'+color+'-'+altura);
+  const pPterm = gvCL('cl-pterm-'+color+'-'+altura);
+  const pToprail = gvCL('cl-toprail-'+toprailDiam+'-'+color);
+  const pMalla = gvCL('cl-malla-'+color+'-'+altura);
+  const pLoop = gvCL('cl-loopcap');
+  const pDome = gvCL('cl-domecap');
+  const pTband = gvCL('cl-tband');
+  const pBband = gvCL('cl-bband');
+  const pTbar = gvCL('cl-tbar');
+  const pRailend = gvCL('cl-railend');
+  const pTiewire = gvCL('cl-tiewire');
+  const pTornillo = gvCL('cl-tornillo');
+  const pCemento = gvCL('cl-cemento');
+
+  const cPlineal = nPlineal * pPlineal;
+  const cPterm = nPterm * pPterm;
+  const cLoop = nLoopFinal * pLoop;
+  const cDome = nDomeFinal * pDome;
+  const cToprail = nToprail * pToprail;
+  const cMalla = nMalla * pMalla;
+  const cTband = nTband * pTband;
+  const cBband = nBband * pBband;
+  const cTbar = nTbar * pTbar;
+  const cRailend = nRailend * pRailend;
+  const cTiewire = nTiewire * pTiewire;
+  const cTornillo = nTornillo * pTornillo;
+  const cCemento = nCemento * pCemento;
+
+  const total = cPlineal + cPterm + cLoop + cDome + cToprail + cMalla + cTband + cBband + cTbar + cRailend + cTiewire + cTornillo + cCemento;
+
+  // Tax
+  const taxOn = document.getElementById('clTaxToggle') && document.getElementById('clTaxToggle').checked;
+  const taxMonto = taxOn ? total * 0.07 : 0;
+  const totalConTax = total + taxMonto;
+  if (document.getElementById('clTaxMonto')) {
+    document.getElementById('clTaxMonto').textContent = taxOn ? 'Tax: $' + taxMonto.toFixed(2) : '';
+  }
+
+  const colorLabel = color==='galv'?'Galvanizado':color.charAt(0).toUpperCase()+color.slice(1);
+  const diamLabel = diametro==='158'?'1⅝"':'2"';
+  const toprailLabel = toprailDiam==='138'?'1⅜"':'1⅝"';
+
+  // Metrics
+  const metrics = [
+    ['Postes lineales', nPlineal, diamLabel+' postes '+posteAlturaLabel(altura)],
+    ['Postes terminales', nPterm, '2½" '+posteAltura(altura)+"'"],
+    ['Loop caps', nLoopFinal, ''],
+    ['Dome caps', nDomeFinal, ''],
+    ['Top rail', nToprail, toprailLabel+" tiras 21'"],
+    ['Malla', nMalla, "rollos 50'"],
+    ['Tension bands', nTband, tbandPorTerm+' por terminal'],
+    ['Brace bands', nBband, ''],
+    ['Tension bars', nTbar, ''],
+    ['Rail ends', nRailend, ''],
+    ['Paq. tie wire', nTiewire, ''],
+    ['Tornillos', nTornillo, 'brace + tension'],
+    ['Cemento', nCemento, 'bolsas'],
+  ];
+  document.getElementById('clMetricsGrid').innerHTML = metrics.map(([l,v,s]) =>
+    '<div class="metric"><div class="metric-label">'+l+'</div><div class="metric-value">'+v+'</div>'+(s?'<div class="metric-sub">'+s+'</div>':'')+'</div>'
+  ).join('');
+
+  // Desglose
+  const items = [
+    ['Postes lineales '+diamLabel+' '+colorLabel+" "+altura+"' ×"+nPlineal, cPlineal],
+    ['Postes terminales 2½" '+colorLabel+" "+altura+"' ×"+nPterm, cPterm],
+    ['Loop caps ×'+nLoopFinal, cLoop],
+    ['Dome caps ×'+nDomeFinal, cDome],
+    ['Top rail '+toprailLabel+' '+colorLabel+' ×'+nToprail+" tiras", cToprail],
+    ['Malla '+colorLabel+" "+altura+"' ×"+nMalla+' rollos', cMalla],
+    ['Tension bands ×'+nTband, cTband],
+    ['Brace bands ×'+nBband, cBband],
+    ['Tension bars ×'+nTbar, cTbar],
+    ['Rail ends ×'+nRailend, cRailend],
+    ['Tie wire ×'+nTiewire+' paq.', cTiewire],
+    ['Tornillos ×'+nTornillo, cTornillo],
+    ...(cementoOn ? [['Cemento ×'+nCemento+' bolsas', cCemento]] : []),
+  ];
+  document.getElementById('clDesglose').innerHTML = items.map(([l,v]) =>
+    '<div class="line-item"><span class="line-label">'+l+'</span><span class="line-val">$'+v.toFixed(2)+'</span></div>'
+  ).join('');
+  document.getElementById('clTotalVal').textContent = '$'+totalConTax.toFixed(2);
+}
+
+function copiarCL() {
+  const cliente = document.getElementById('cl-cliente').value || 'Cliente';
+  const fecha = document.getElementById('cl-fecha').value || new Date().toLocaleDateString('es');
+  const pies = document.getElementById('cl-pies').value;
+  const color = document.getElementById('cl-color').value;
+  const altura = document.getElementById('cl-altura').value;
+  const diametro = document.getElementById('cl-diametro').value === '138' ? '1⅜"' : '1⅝"';
+  let txt = 'ESTIMADO CHAINLINK\n';
+  txt += 'Cliente: '+cliente+'\nFecha: '+fecha+'\n\n';
+  txt += 'Cerca: '+pies+' pies — '+color+' '+altura+"' — postes lineales "+diametro+'\n\n';
+  txt += 'MATERIALES Y COSTOS:\n';
+  document.querySelectorAll('#clDesglose .line-item').forEach(el => {
+    txt += '  '+el.querySelector('.line-label').textContent+': '+el.querySelector('.line-val').textContent+'\n';
+  });
+  const taxOn = document.getElementById('clTaxToggle') && document.getElementById('clTaxToggle').checked;
+  const totalConTax = parseFloat(document.getElementById('clTotalVal').textContent.replace('$',''));
+  if (taxOn) {
+    const base = totalConTax / 1.07;
+    txt += '\nSubtotal: $' + base.toFixed(2);
+    txt += '\nTax (7%): $' + (totalConTax - base).toFixed(2);
+  }
+  txt += '\nTOTAL: ' + document.getElementById('clTotalVal').textContent;
+  document.getElementById('modalTexto').value = txt;
+  document.getElementById('modal').style.display = 'flex';
+}
+
+function limpiarCL() {
+  document.getElementById('cl-cliente').value = '';
+  document.getElementById('cl-pies').value = 100;
+  document.getElementById('cl-color').value = 'negro';
+  document.getElementById('cl-altura').value = '4';
+  document.getElementById('cl-diametro').value = '158';
+  updateTopRailOptions();
+  document.getElementById('cl-toprail-diam').value = '138';
+  document.getElementById('cl-cementoToggle').value = 'si';
+  if(document.getElementById('clTaxToggle')) document.getElementById('clTaxToggle').checked = false;
+  ['cl-aj-plineal','cl-aj-pterm','cl-aj-loop','cl-aj-dome','cl-aj-toprail','cl-aj-malla','cl-aj-tband','cl-aj-bband','cl-aj-tbar','cl-aj-railend','cl-aj-tiewire','cl-aj-tornillo','cl-aj-cemento'].forEach(id => document.getElementById(id).value = 0);
+  calcularCL();
+}
+
+// ===== DIBUJAR =====
+// Multi-cerca structure
+let dibCercas = [{ puntos: [], tramos: [], cerrada: false }];
+let dibModo = 'dibujar'; // 'dibujar' or 'editar'
+let dibTramosAplicados = null; // stores tramos when applied to estimado
+const DIB_GRID = 30;
+
+function dibSetModo(m) {
+  dibModo = m;
+  const c = document.getElementById('dibCanvas');
+  if (c) c.style.cursor = m === 'editar' ? 'pointer' : 'crosshair';
+  const bd = document.getElementById('btnModoDibujar');
+  const be = document.getElementById('btnModoEditar');
+  if (bd && be) {
+    bd.classList.toggle('btn-primary', m === 'dibujar');
+    be.classList.toggle('btn-primary', m === 'editar');
+  }
+}
+
+function dibCercaActual() { return dibCercas[dibCercas.length - 1]; }
+
+let dibLastTap = 0;
+function dibInit() {
+  const c = document.getElementById('dibCanvas');
+  if (!c) return;
+
+  // Single unified handler — ignores events within 600ms of last tap
+  function handleTap(x, y) {
+    const now = Date.now();
+    if (now - dibLastTap < 600) return; // debounce
+    dibLastTap = now;
+    dibHandleClick(x, y);
+  }
+
+  c.addEventListener('touchend', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const t = e.changedTouches[0];
+    const r = c.getBoundingClientRect();
+    handleTap((t.clientX - r.left) * (c.width / r.width), (t.clientY - r.top) * (c.height / r.height));
+  }, { passive: false });
+
+  c.addEventListener('click', e => {
+    const now = Date.now();
+    if (now - dibLastTap < 600) return; // ignore click fired after touch
+    const r = c.getBoundingClientRect();
+    handleTap((e.clientX - r.left) * (c.width / r.width), (e.clientY - r.top) * (c.height / r.height));
+  });
+
+  dibRender();
+  dibRenderTramos();
+}
+
+function dibHandleClick(x, y) {
+  dibAddPoint(x, y);
+}
+
+function dibFindTramoAtPoint(x, y) {
+  // Bigger hit area — 60x40 around midpoint of each tramo
+  let bestMatch = null;
+  let bestDist = Infinity;
+  for (const cerca of dibCercas) {
+    const pts = cerca.puntos;
+    for (let i = 0; i < cerca.tramos.length; i++) {
+      let a, b;
+      if (i < pts.length - 1) { a = pts[i]; b = pts[i + 1]; }
+      else if (cerca.cerrada && pts.length >= 3) { a = pts[pts.length - 1]; b = pts[0]; }
+      else continue;
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2;
+      const dx = x - mx, dy = y - my;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 35 && dist < bestDist) {
+        bestDist = dist;
+        bestMatch = { tramo: cerca.tramos[i], cerca };
+      }
+    }
+  }
+  return bestMatch;
+}
+
+function dibAddPoint(x, y) {
+  const cerca = dibCercaActual();
+  if (cerca.cerrada) return;
+  x = Math.round(x / DIB_GRID) * DIB_GRID;
+  y = Math.round(y / DIB_GRID) * DIB_GRID;
+  cerca.puntos.push({ x, y });
+  if (cerca.puntos.length >= 2) {
+    cerca.tramos.push({ pies: 0, esPuerta: false, anchoPuerta: 4 });
+  }
+  dibActualizar();
+}
+
+function dibNuevaCerca() {
+  const cur = dibCercaActual();
+  if (cur.puntos.length === 0) return; // already empty
+  dibCercas.push({ puntos: [], tramos: [], cerrada: false });
+  dibActualizar();
+}
+
+function dibCerrar() {
+  const cerca = dibCercaActual();
+  if (cerca.puntos.length < 3 || cerca.cerrada) return;
+  cerca.tramos.push({ pies: 0, esPuerta: false, anchoPuerta: 4 });
+  cerca.cerrada = true;
+  dibActualizar();
+}
+
+function dibUndo() {
+  const cerca = dibCercaActual();
+  if (cerca.puntos.length === 0 && dibCercas.length > 1) {
+    dibCercas.pop();
+  } else if (cerca.cerrada) {
+    cerca.cerrada = false;
+    cerca.tramos.pop();
+  } else if (cerca.puntos.length > 0) {
+    cerca.puntos.pop();
+    if (cerca.tramos.length > 0) cerca.tramos.pop();
+  }
+  dibActualizar();
+}
+
+function dibLimpiar() {
+  dibCercas = [{ puntos: [], tramos: [], cerrada: false }];
+  dibActualizar();
+}
+
+function dibRender() {
+  const c = document.getElementById('dibCanvas');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, c.width, c.height);
+
+  // Grid
+  ctx.strokeStyle = '#E5E0D5';
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= c.width; x += DIB_GRID) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, c.height); ctx.stroke();
+  }
+  for (let y = 0; y <= c.height; y += DIB_GRID) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(c.width, y); ctx.stroke();
+  }
+
+  // Draw each cerca
+  dibCercas.forEach((cerca, ci) => {
+    const pts = cerca.puntos;
+    for (let i = 0; i < cerca.tramos.length; i++) {
+      let a, b;
+      if (i < pts.length - 1) { a = pts[i]; b = pts[i + 1]; }
+      else if (cerca.cerrada) { a = pts[pts.length - 1]; b = pts[0]; }
+      else continue;
+      drawTramo(ctx, a, b, cerca.tramos[i]);
+    }
+    pts.forEach((p, pi) => {
+      // Number restarts per cerca
+      ctx.fillStyle = ci === dibCercas.length - 1 ? '#2D5016' : '#8B4513';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'white';
+      ctx.font = 'bold 12px DM Sans';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(pi + 1, p.x, p.y);
+    });
+  });
+}
+
+function drawTramo(ctx, a, b, tramo) {
+  if (!tramo) return;
+
+  if (tramo.esPuerta) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.sqrt(dx*dx + dy*dy);
+    const r = len; // arc spans full door width
+
+    // Angle from a to b (door opening direction)
+    const angleAtoB = Math.atan2(dy, dx);
+    // Perpendicular angle (90° counterclockwise from door direction)
+    const anglePerpCCW = angleAtoB - Math.PI/2;
+    // Perpendicular angle (90° clockwise from door direction)
+    const anglePerpCW  = angleAtoB + Math.PI/2;
+
+    ctx.strokeStyle = '#C0392B';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([]);
+
+    if (tramo.tipoPuerta === 'doble') {
+      const half = len / 2;
+      // Left leaf: hinge at a
+      // Perp line from a (CCW)
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(a.x + Math.cos(anglePerpCCW)*half, a.y + Math.sin(anglePerpCCW)*half);
+      ctx.stroke();
+      // Arc from perp angle to door angle (CW = false means CCW in canvas)
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, half, anglePerpCCW, angleAtoB, false);
+      ctx.stroke();
+
+      // Right leaf: hinge at b, mirror of left (sweeps CW)
+      const angleBtoA = angleAtoB + Math.PI;
+      // Perp same side as left leaf (CCW from a→b = CW from b→a + 90)
+      const anglePerpB = angleAtoB - Math.PI/2; // same perp side as left
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(b.x + Math.cos(anglePerpB)*half, b.y + Math.sin(anglePerpB)*half);
+      ctx.stroke();
+      // Arc sweeps from perp to b→a direction (CW = true)
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, half, anglePerpB, angleBtoA, true);
+      ctx.stroke();
+
+    } else {
+      // Single door: hinge at a
+      // Perp line from a (CCW from door direction)
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(a.x + Math.cos(anglePerpCCW)*r, a.y + Math.sin(anglePerpCCW)*r);
+      ctx.stroke();
+      // Arc sweeping CCW from perp to door direction (quarter circle)
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, r, anglePerpCCW, angleAtoB, false);
+      ctx.stroke();
+    }
+
+    // Dashed opening line
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Label
+    const mx2 = (a.x+b.x)/2, my2 = (a.y+b.y)/2;
+    const piesLabel = tramo.pies > 0 ? tramo.pies+"'" : "?'";
+    const label = (tramo.tipoPuerta==='doble' ? 'DD ' : 'S ') + piesLabel;
+    ctx.font = 'bold 12px DM Sans';
+    const tw = ctx.measureText(label).width;
+    ctx.fillStyle = '#FDECEA';
+    ctx.fillRect(mx2-tw/2-5, my2-10, tw+10, 20);
+    ctx.strokeStyle = '#C0392B'; ctx.lineWidth = 1.5;
+    ctx.strokeRect(mx2-tw/2-5, my2-10, tw+10, 20);
+    ctx.fillStyle = '#C0392B';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, mx2, my2);
+
+  } else {
+    // Regular fence tramo
+    ctx.strokeStyle = '#2D5016';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    const piesLabel = tramo.pies > 0 ? tramo.pies + "'" : "?'";
+    ctx.font = 'bold 14px DM Sans';
+    const tw = ctx.measureText(piesLabel).width;
+    ctx.fillStyle = 'white';
+    ctx.fillRect(mx - tw/2 - 7, my - 12, tw + 14, 24);
+    ctx.strokeStyle = '#2D5016'; ctx.lineWidth = 1.5;
+    ctx.strokeRect(mx - tw/2 - 7, my - 12, tw + 14, 24);
+    ctx.fillStyle = '#2D5016';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(piesLabel, mx, my);
+  }
+}
+
+function dibRenderTramos() {
+  const c = document.getElementById('dibTramosList');
+  if (!c) return;
+  const totalTramos = dibCercas.reduce((s, ce) => s + ce.tramos.length, 0);
+  if (totalTramos === 0) {
+    c.innerHTML = '<p style="font-size:13px;color:var(--text2);">Toca el area de arriba para empezar a dibujar.</p>';
+    if (document.getElementById('dibTotalPies')) document.getElementById('dibTotalPies').textContent = '0 pies';
+    dibCalcular();
+    return;
+  }
+  let html = '';
+  dibCercas.forEach((cerca, ci) => {
+    if (cerca.tramos.length === 0) return;
+    html += '<div style="font-size:13px;font-weight:600;color:var(--accent);margin:'+(ci===0?'0':'12px')+' 0 6px;padding:4px 10px;background:var(--accent-light);border-radius:6px;">Cerca '+(ci+1)+' '+(cerca.cerrada?'(cerrada)':'')+'</div>';
+    cerca.tramos.forEach((t, ti) => {
+      html += '<div style="display:grid;grid-template-columns:45px 1fr 1fr 1fr 1fr;gap:8px;align-items:end;padding:8px 0;border-bottom:1px solid var(--border);">' +
+        '<div style="font-size:13px;font-weight:600;color:var(--text2);">T'+(ti+1)+'</div>' +
+        '<div class="field"><label>Pies</label>' +
+        '<input type="number" value="'+t.pies+'" min="0" step="0.5" ' +
+        'onchange="dibCercas['+ci+'].tramos['+ti+'].pies=parseFloat(this.value)||0;dibRender();" ' +
+        'onblur="dibCercas['+ci+'].tramos['+ti+'].pies=parseFloat(this.value)||0;dibActualizar();"></div>' +
+        '<div class="field"><label>Puerta</label>' +
+        '<select onchange="dibCercas['+ci+'].tramos['+ti+'].esPuerta=(this.value==\'si\');dibActualizar()">' +
+        '<option value="no" '+((!t.esPuerta)?'selected':'')+'>No</option>' +
+        '<option value="si" '+(t.esPuerta?'selected':'')+'>Si</option></select></div>' +
+        '<div class="field"><label>Tipo puerta</label>' +
+        '<select '+((!t.esPuerta)?'disabled':'')+' onchange="dibCercas['+ci+'].tramos['+ti+'].tipoPuerta=this.value;dibActualizar()">' +
+        '<option value="sencilla" '+(t.tipoPuerta==='sencilla'?'selected':'')+'>Sencilla</option>' +
+        '<option value="doble" '+(t.tipoPuerta==='doble'?'selected':'')+'>Doble</option>' +
+        '</select></div>' +
+        '<div class="field"><label>Ancho puerta</label>' +
+        '<input type="number" value="'+t.anchoPuerta+'" min="1" step="0.5" '+((!t.esPuerta)?'disabled':'')+' ' +
+        'onblur="dibCercas['+ci+'].tramos['+ti+'].anchoPuerta=parseFloat(this.value)||0;dibActualizar();"></div>' +
+        '</div>';
+    });
+  });
+  c.innerHTML = html;
+  let totalPies = 0;
+  dibCercas.forEach(cerca => cerca.tramos.forEach(t => totalPies += t.pies));
+  if (document.getElementById('dibTotalPies')) document.getElementById('dibTotalPies').textContent = totalPies + ' pies';
+  dibCalcular();
+}
+
+function dibUpdateTopRail() {
+  const sel = document.getElementById('dib-toprail-diam');
+  if (!sel) return;
+  const cur = sel.value;
+  // Both 1-3/8 and 1-5/8 always available for top rail
+  sel.innerHTML = '<option value="138">1-3/8"</option><option value="158">1-5/8"</option>';
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+}
+
+function gvDib(id) { const el = document.getElementById(id); return el ? (parseFloat(el.value)||0) : 0; }
+function posteAltura(alturaCerca) { return alturaCerca === 4 ? 6 : alturaCerca === 5 ? 7 : 8; }
+function gvsDib(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+
+function dibCalcular() {
+  const metricsEl = document.getElementById('dibMetrics');
+  const desgloseEl = document.getElementById('dibDesglose');
+  const totalEl = document.getElementById('dibTotal');
+  if (!metricsEl || !desgloseEl || !totalEl) return;
+
+  const color = gvsDib('dib-color') || 'negro';
+  const altura = parseInt(gvsDib('dib-altura')) || 4;
+  const diametro = gvsDib('dib-diametro') || '158';
+  const toprailDiam = gvsDib('dib-toprail-diam') || '138';
+  const cementoOn = gvsDib('dib-cemento') === 'si';
+  const taxOn = gvsDib('dib-tax') === 'si';
+
+  const totalTramos = dibCercas.reduce((s, ce) => s + ce.tramos.length, 0);
+  if (totalTramos === 0) {
+    metricsEl.innerHTML = '<p style="font-size:13px;color:var(--text2);">Dibuja la cerca para ver los materiales.</p>';
+    desgloseEl.innerHTML = '';
+    totalEl.textContent = '$0.00';
+    return;
+  }
+
+  let nPlineal = 0, nExtremos = 0, nEsquinasIntermedios = 0, nExtremosPuerta = 0;
+  let nToprailPies = 0, nMallaPies = 0, nTiewirePies = 0;
+
+  dibCercas.forEach(cerca => {
+    if (cerca.tramos.length === 0) return;
+
+    // Count puerta tramos first to identify puerta posts
+    let puertaTramos = new Set();
+    cerca.tramos.forEach((t, ti) => {
+      if (t.esPuerta) puertaTramos.add(ti);
+    });
+
+    // A point is a puerta post if it borders ONLY puerta tramos on both sides
+    // Actually: a point adjacent to a puerta tramo that is NOT an extremo
+    // Simple rule: for each puerta tramo, the 2 bordering points are puerta posts
+    let puertaPostIndices = new Set();
+    puertaTramos.forEach(ti => {
+      if (ti < cerca.puntos.length - 1) {
+        puertaPostIndices.add(ti);     // left point of tramo
+        puertaPostIndices.add(ti + 1); // right point of tramo
+      }
+    });
+
+    const nPuntos = cerca.puntos.length;
+    // Extremos = first and last point (if not closed)
+    const extremoIndices = new Set();
+    if (!cerca.cerrada && nPuntos >= 2) {
+      extremoIndices.add(0);
+      extremoIndices.add(nPuntos - 1);
+      nExtremos += 2;
+    }
+
+    // Count each non-extremo, non-puerta point as esquina
+    // Count each puerta post (excluding extremos) as nExtremosPuerta
+    cerca.puntos.forEach((p, pi) => {
+      if (extremoIndices.has(pi)) return; // already counted as extremo
+      if (puertaPostIndices.has(pi)) {
+        nExtremosPuerta += 1; // puerta post = 1 side only
+      } else {
+        nEsquinasIntermedios += 1; // regular corner/intermediate
+      }
+    });
+
+    cerca.tramos.forEach(t => {
+      if (t.pies === 0) return;
+      nToprailPies += t.pies;
+      nTiewirePies += t.pies;
+      if (t.esPuerta) {
+        // no lineales, no malla in puerta tramo
+      } else {
+        nPlineal += Math.max(0, Math.floor(t.pies / 10) - 1);
+        if (t.pies > 100) nEsquinasIntermedios += Math.floor((t.pies - 0.01) / 100);
+        nMallaPies += t.pies;
+      }
+    });
+  });
+
+  const nPterm = nExtremos + nEsquinasIntermedios + nExtremosPuerta;
+  const tbandPorAltura = altura === 4 ? 3 : altura === 5 ? 4 : 5;
+  // Extremos: 1 side = tbandPorAltura bands, 1 brace, 1 tbar, 1 railend
+  // Esquinas/intermedios: 2 sides = double
+  // Puerta extremos: 1 side only (no tension bar on door side)
+  const nTband   = (nExtremos * tbandPorAltura) + (nEsquinasIntermedios * tbandPorAltura * 2) + (nExtremosPuerta * tbandPorAltura);
+  const nBband   = nExtremos + (nEsquinasIntermedios * 2) + nExtremosPuerta;
+  const nTbar    = nExtremos + (nEsquinasIntermedios * 2) + nExtremosPuerta;
+  const nRailend = nExtremos + (nEsquinasIntermedios * 2) + nExtremosPuerta;
+  const nToprail  = Math.ceil(nToprailPies / 21);
+  const nMalla    = Math.ceil(nMallaPies / 50);
+  const nTiewire  = Math.ceil(nTiewirePies / 100);
+  const nTornillo = nTband + nBband;
+  const nLoopCap  = nPlineal;
+  const nDomeCap  = nPterm;  // includes puerta posts
+  const nCemento  = cementoOn ? nPterm + nPlineal : 0;
+
+  const pPlineal  = gvDib('cl-plineal-'+diametro+'-'+color+'-'+altura);
+  const pPterm    = gvDib('cl-pterm-'+color+'-'+altura);
+  const pToprail  = gvDib('cl-toprail-'+toprailDiam+'-'+color);
+  const pMalla    = gvDib('cl-malla-'+color+'-'+altura);
+  const pLoop     = gvDib('cl-loopcap');
+  const pDome     = gvDib('cl-domecap');
+  const pTband    = gvDib('cl-tband');
+  const pBband    = gvDib('cl-bband');
+  const pTbar     = gvDib('cl-tbar');
+  const pRailend  = gvDib('cl-railend');
+  const pTiewire  = gvDib('cl-tiewire');
+  const pTornillo = gvDib('cl-tornillo');
+  const pCemento  = gvDib('cl-cemento');
+
+  const cPlineal  = nPlineal  * pPlineal;
+  const cPterm    = nPterm    * pPterm;
+  const cToprail  = nToprail  * pToprail;
+  const cMalla    = nMalla    * pMalla;
+  const cLoop     = nLoopCap  * pLoop;
+  const cDome     = nDomeCap  * pDome;
+  const cTband    = nTband    * pTband;
+  const cBband    = nBband    * pBband;
+  const cTbar     = nTbar     * pTbar;
+  const cRailend  = nRailend  * pRailend;
+  const cTiewire  = nTiewire  * pTiewire;
+  const cTornillo = nTornillo * pTornillo;
+  const cCemento  = nCemento  * pCemento;
+
+  const subtotal = cPlineal+cPterm+cToprail+cMalla+cLoop+cDome+cTband+cBband+cTbar+cRailend+cTiewire+cTornillo+cCemento;
+  const tax = taxOn ? subtotal * 0.07 : 0;
+  const total = subtotal + tax;
+
+  metricsEl.innerHTML = [
+    ['Postes lineales', nPlineal, (diametro==='158'?'1&#8541;"':'2"')+' '+posteAltura(altura)+"'"],
+    ['Postes terminales', nPterm, '2½" postes '+posteAlturaLabel(altura)],
+    ['Loop caps', nLoopCap, ''],
+    ['Dome caps', nDomeCap, ''],
+    ['Top rail', nToprail, "tiras 21'"],
+    ['Malla', nMalla, "rollos 50'"],
+    ['Tension bands', nTband, tbandPorAltura+'/extremo'],
+    ['Brace bands', nBband, ''],
+    ['Tension bars', nTbar, ''],
+    ['Rail ends', nRailend, ''],
+    ['Paq. tie wire', nTiewire, ''],
+    ['Tornillos', nTornillo, ''],
+    ['Cemento', nCemento, 'bolsas'],
+  ].map(([l,v,s]) => '<div class="metric"><div class="metric-label">'+l+'</div><div class="metric-value">'+v+'</div>'+(s?'<div class="metric-sub">'+s+'</div>':'')+'</div>').join('');
+
+  const items = [
+    ['Postes lineales x'+nPlineal, cPlineal],
+    ['Postes terminales x'+nPterm, cPterm],
+    ['Loop caps x'+nLoopCap, cLoop],
+    ['Dome caps x'+nDomeCap, cDome],
+    ['Top rail x'+nToprail+' tiras', cToprail],
+    ['Malla x'+nMalla+' rollos', cMalla],
+    ['Tension bands x'+nTband, cTband],
+    ['Brace bands x'+nBband, cBband],
+    ['Tension bars x'+nTbar, cTbar],
+    ['Rail ends x'+nRailend, cRailend],
+    ['Tie wire x'+nTiewire+' paq.', cTiewire],
+    ['Tornillos x'+nTornillo, cTornillo],
+    ...(cementoOn ? [['Cemento x'+nCemento+' bolsas', cCemento]] : []),
+    ...(taxOn ? [['Tax 7%', tax]] : []),
+  ];
+  desgloseEl.innerHTML = items.map(([l,v]) => '<div class="line-item"><span class="line-label">'+l+'</span><span class="line-val">$'+v.toFixed(2)+'</span></div>').join('');
+  totalEl.textContent = '$'+total.toFixed(2);
+}
+
+function dibCopiar() {
+  const cliente = (document.getElementById('dib-cliente')||{}).value || 'Cliente';
+  const fecha = (document.getElementById('dib-fecha')||{}).value || new Date().toLocaleDateString('es');
+  let totalPies = 0;
+  dibCercas.forEach(c => c.tramos.forEach(t => totalPies += t.pies));
+  let txt = 'ESTIMADO CHAINLINK\nCliente: '+cliente+'\nFecha: '+fecha+'\nTotal pies: '+totalPies+'\n\nMATERIALES:\n';
+  document.querySelectorAll('#dibDesglose .line-item').forEach(el => {
+    txt += '  '+el.querySelector('.line-label').textContent+': '+el.querySelector('.line-val').textContent+'\n';
+  });
+  txt += '\nTOTAL: '+((document.getElementById('dibTotal')||{}).textContent||'');
+  document.getElementById('modalTexto').value = txt;
+  document.getElementById('modal').style.display = 'flex';
+}
+
+function dibLimpiarTodo() {
+  ['dib-cliente','dib-color','dib-altura','dib-diametro','dib-cemento','dib-tax'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = id === 'dib-color' ? 'negro' : id === 'dib-altura' ? '4' : id === 'dib-diametro' ? '158' : id === 'dib-cemento' ? 'si' : id === 'dib-tax' ? 'no' : '';
+  });
+  dibUpdateTopRail();
+  dibLimpiar();
+}
+
+function dibActualizar() {
+  dibRender();
+  dibRenderTramos();
+}
+// ===== DIBUJAR END =====
+
+// ===== CHAINLINK END =====
+
+// ===== FABRICACION =====
+let panos = [];
+let puertasFab = [];
+
+function agregarPano() {
+  // If first paño or standalone, primer poste cuenta. Additional paños share one post.
+  panos.push({ ancho: 72, esElPrimero: panos.length === 0, pata: true });
+  renderPanos();
+}
+
+function eliminarPano(i) {
+  panos.splice(i, 1);
+  renderPanos();
+}
+
+function agregarPuertaFab() {
+  puertasFab.push({ ancho: 48, caja: false });
+  renderPuertasFab();
+}
+
+function eliminarPuertaFab(i) {
+  puertasFab.splice(i, 1);
+  renderPuertasFab();
+}
+
+function renderPanos() {
+  const c = document.getElementById('panosList');
+  if (panos.length === 0) {
+    c.innerHTML = '<p style="font-size:13px;color:var(--text2);padding:6px 0;">Sin paños agregados.</p>';
+    calcularFab(); return;
+  }
+  c.innerHTML = panos.map((p, i) => `
+    <div class="puerta-block">
+      <div class="puerta-header">
+        <span>Paño #${i+1}</span>
+        <button class="btn btn-danger" onclick="eliminarPano(${i})">✕ Eliminar</button>
+      </div>
+      <div class="grid">
+        <div class="field"><label>Ancho (pulgadas)</label>
+          <input type="number" value="${p.ancho}" min="1" oninput="panos[${i}].ancho=parseFloat(this.value)||0;calcularFab()">
+        </div>
+        <div class="field"><label>Poste izq. compartido</label>
+          <select onchange="panos[${i}].esElPrimero=this.value==='no';calcularFab()">
+            <option value="no" ${!p.esElPrimero?'selected':''}>Sí (comparte con paño anterior)</option>
+            <option value="si" ${p.esElPrimero?'selected':''}>No (poste propio)</option>
+          </select>
+        </div>
+        <div class="field"><label>Patas enterradas</label>
+          <select onchange="panos[${i}].pata=this.value==='si';calcularFab()">
+            <option value="si" ${p.pata?'selected':''}>Sí</option>
+            <option value="no" ${!p.pata?'selected':''}>No</option>
+          </select>
+        </div>
+      </div>
+    </div>`).join('');
+  calcularFab();
+}
+
+function renderPuertasFab() {
+  const c = document.getElementById('puertasFabList');
+  if (puertasFab.length === 0) {
+    c.innerHTML = '<p style="font-size:13px;color:var(--text2);padding:6px 0;">Sin puertas agregadas.</p>';
+    calcularFab(); return;
+  }
+  c.innerHTML = puertasFab.map((p, i) => `
+    <div class="puerta-block">
+      <div class="puerta-header">
+        <span>Puerta #${i+1}</span>
+        <button class="btn btn-danger" onclick="eliminarPuertaFab(${i})">✕ Eliminar</button>
+      </div>
+      <div class="grid">
+        <div class="field"><label>Ancho (pulgadas)</label>
+          <input type="number" value="${p.ancho}" min="1" oninput="puertasFab[${i}].ancho=parseFloat(this.value)||0;calcularFab()">
+        </div>
+        <div class="field"><label>Caja para lock</label>
+          <select onchange="puertasFab[${i}].caja=this.value==='si';calcularFab()">
+            <option value="no" ${!p.caja?'selected':''}>No</option>
+            <option value="si" ${p.caja?'selected':''}>Sí</option>
+          </select>
+        </div>
+      </div>
+    </div>`).join('');
+  calcularFab();
+}
+
+function calcPieza(anchoIn, altoIn, pataIn, tienePosteIzqPropio, esPuerta) {
+  const tuboTipo = document.getElementById('fab-tubo').value;
+  const tuboDim1 = parseInt(tuboTipo.split('x')[0]);
+
+  const largoVertical = altoIn + (pataIn > 0 ? pataIn : 0);
+  const largoHorizontal = anchoIn;
+  const nIntermedios = Math.max(0, Math.floor((anchoIn - 0.01) / 72));
+  const nVerticalesExternos = tienePosteIzqPropio ? 2 : 1;
+  const nVerticalesTotal = nVerticalesExternos + nIntermedios;
+
+  const altoDentro = altoIn - tuboDim1 * 2;
+  const anchoDentro = anchoIn - tuboDim1 * 2;
+  const nTablas = Math.ceil(altoDentro / 5.5);
+
+  // Lista de cortes necesarios por pieza
+  const cortesTubo = [];
+  for (let i = 0; i < nVerticalesTotal; i++) cortesTubo.push(largoVertical);
+  cortesTubo.push(largoHorizontal); // arriba
+  cortesTubo.push(largoHorizontal); // abajo
+
+  const cortesUChannel = [];
+  for (let i = 0; i < nVerticalesExternos; i++) cortesUChannel.push(altoIn);
+  for (let i = 0; i < nIntermedios; i++) { cortesUChannel.push(altoIn); cortesUChannel.push(altoIn); }
+
+  const cortesTablas = [];
+  for (let i = 0; i < nTablas; i++) cortesTablas.push(anchoDentro);
+
+  return {
+    nVerticalesTotal, nIntermedios, nVerticalesExternos,
+    nTablas, altoDentro, anchoDentro,
+    largoVertical, largoHorizontal, anchoIn, altoIn, tuboDim1,
+    cortesTubo, cortesUChannel, cortesTablas
+  };
+}
+
+// Bin packing: First-Fit Decreasing
+// Returns { tiras: number, sobrantes: [inches...] }
+function empacar(cortes, largoTira) {
+  if (cortes.length === 0) return { tiras: 0, sobrantes: [] };
+  const sorted = [...cortes].sort((a, b) => b - a);
+  const bins = []; // each bin tracks remaining space
+  for (const c of sorted) {
+    let placed = false;
+    for (const bin of bins) {
+      if (bin.restante >= c) {
+        bin.restante -= c;
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) {
+      bins.push({ restante: largoTira - c });
+    }
+  }
+  return {
+    tiras: bins.length,
+    sobrantes: bins.map(b => b.restante).filter(r => r > 0)
+  };
+}
+
+function calcularFab() {
+  const altoIn = parseFloat(document.getElementById('fab-alto').value) || 70;
+  const pataIn = parseFloat(document.getElementById('fab-pata').value) || 0;
+  const tuboTipo = document.getElementById('fab-tubo').value;
+
+  let desgloseHTML = '';
+
+  const items = [
+    ...panos.map((p, i) => ({ label: 'Paño #'+(i+1), ancho: p.ancho, pata: p.pata ? pataIn : 0, propio: p.esElPrimero, esPuerta: false, caja: false })),
+    ...puertasFab.map((p, i) => ({ label: 'Puerta #'+(i+1), ancho: p.ancho, pata: 0, propio: true, esPuerta: true, caja: p.caja })),
+  ];
+
+  if (items.length === 0) {
+    document.getElementById('fabMetrics').innerHTML = '<p style="font-size:13px;color:var(--text2);">Agrega paños o puertas para ver los materiales.</p>';
+    document.getElementById('fabDesglose').innerHTML = '';
+    return;
+  }
+
+  // Calcular cada pieza y juntar cortes para tubo y U channel (compartidos)
+  let todosLosCortesTubo = [];
+  let todosLosCortesUChannel = [];
+  let totalNTablas = 0;
+  let totalTirasTablas = 0;
+  let sobranteTablasIn = 0;
+  const resultados = [];
+
+  const LARGO_TUBO = 24 * 12;
+  const LARGO_UCHANNEL = 20 * 12;
+
+  items.forEach(item => {
+    const r = calcPieza(item.ancho, altoIn, item.pata, item.propio, item.esPuerta);
+    todosLosCortesTubo = todosLosCortesTubo.concat(r.cortesTubo);
+    todosLosCortesUChannel = todosLosCortesUChannel.concat(r.cortesUChannel);
+    totalNTablas += r.nTablas;
+    // Tablas: empacar por pieza independiente
+    const packTablasPieza = empacar(r.cortesTablas, LARGO_TUBO);
+    r.tirasTablasPieza = packTablasPieza.tiras;
+    r.sobranteTablasPiezaIn = packTablasPieza.sobrantes.reduce((a,b)=>a+b, 0);
+    totalTirasTablas += r.tirasTablasPieza;
+    sobranteTablasIn += r.sobranteTablasPiezaIn;
+    resultados.push({ item, r });
+  });
+
+  // Bin-packing compartido: tubo y U channel
+  const packTubo = empacar(todosLosCortesTubo, LARGO_TUBO);
+  const packUChannel = empacar(todosLosCortesUChannel, LARGO_UCHANNEL);
+
+  const totalTirasTubo = packTubo.tiras;
+  const totalTirasUChannel = packUChannel.tiras;
+
+  const sobranteTuboIn = packTubo.sobrantes.reduce((a,b)=>a+b, 0);
+  const sobranteUChannelIn = packUChannel.sobrantes.reduce((a,b)=>a+b, 0);
+
+  resultados.forEach(({ item, r }) => {
+    const tuboNec = r.cortesTubo.reduce((a,b)=>a+b, 0);
+    const ucNec = r.cortesUChannel.reduce((a,b)=>a+b, 0);
+    const tablaNec = r.cortesTablas.reduce((a,b)=>a+b, 0);
+    desgloseHTML += `
+      <div style="margin-bottom:1rem;">
+        <div style="font-size:13px;font-weight:600;color:var(--accent);margin-bottom:6px;padding:6px 10px;background:var(--accent-light);border-radius:6px;">
+          ${item.label} — ${item.ancho}" ancho × ${altoIn}" alto ${item.pata>0?'(+'+item.pata+'" pata)':''}${item.esPuerta&&item.caja?' — con caja lock':''}
+        </div>
+        <div class="line-items">
+          <div class="line-item"><span class="line-label">Tubo ${tuboTipo}</span><span class="line-val">${(tuboNec/12).toFixed(1)} pies</span></div>
+          <div class="line-item"><span class="line-label">  Verticales ×${r.nVerticalesTotal} × ${r.largoVertical}"</span><span class="line-val">${(r.nVerticalesTotal * r.largoVertical / 12).toFixed(1)} pies</span></div>
+          <div class="line-item"><span class="line-label">  Horizontales ×2 × ${r.largoHorizontal}"</span><span class="line-val">${(2 * r.largoHorizontal / 12).toFixed(1)} pies</span></div>
+          <div class="line-item"><span class="line-label">U Channel (${r.cortesUChannel.length} cortes de ${altoIn}")</span><span class="line-val">${(ucNec/12).toFixed(1)} pies</span></div>
+          <div class="line-item"><span class="line-label">Tablas ×${r.nTablas} × ${r.anchoDentro}" (alto dentro ${r.altoDentro}")</span><span class="line-val">${r.tirasTablasPieza} tira${r.tirasTablasPieza!==1?'s':''} (sobra ${(r.sobranteTablasPiezaIn/12).toFixed(1)}\')</span></div>
+        </div>
+      </div>`;
+  });
+
+  // Totals metrics con sobrantes
+  document.getElementById('fabMetrics').innerHTML = [
+    ['Tiras tubo '+tuboTipo, totalTirasTubo, "24' c/u | sobra "+(sobranteTuboIn/12).toFixed(1)+" pies"],
+    ['Tiras U Channel', totalTirasUChannel, "20' c/u | sobra "+(sobranteUChannelIn/12).toFixed(1)+" pies"],
+    ['Tiras tablas', totalTirasTablas, "24' c/u | sobra "+(sobranteTablasIn/12).toFixed(1)+" pies"],
+    ['Total tablas', totalNTablas, 'piezas'],
+  ].map(([l,v,s]) =>
+    '<div class="metric"><div class="metric-label">'+l+'</div><div class="metric-value">'+v+'</div><div class="metric-sub">'+s+'</div></div>'
+  ).join('');
+
+  document.getElementById('fabDesglose').innerHTML = desgloseHTML;
+}
+
+function copiarFab() {
+  const cliente = document.getElementById('fab-cliente').value || 'Cliente';
+  const fecha = document.getElementById('fab-fecha').value || new Date().toLocaleDateString('es');
+  const tubo = document.getElementById('fab-tubo').value;
+  const alto = document.getElementById('fab-alto').value;
+  let txt = 'LISTA DE MATERIALES — FABRICACIÓN\n';
+  txt += 'Cliente: '+cliente+'\nFecha: '+fecha+'\n';
+  txt += 'Tubo: '+tubo+' | Alto: '+alto+'"\n\n';
+  const metrics = document.querySelectorAll('#fabMetrics .metric');
+  txt += 'TOTALES:\n';
+  metrics.forEach(m => {
+    txt += '  '+m.querySelector('.metric-label').textContent+': '+m.querySelector('.metric-value').textContent+' ('+m.querySelector('.metric-sub').textContent+')\n';
+  });
+  document.getElementById('modalTexto').value = txt;
+  document.getElementById('modal').style.display = 'flex';
+}
+
+function limpiarFab() {
+  document.getElementById('fab-cliente').value = '';
+  document.getElementById('fab-alto').value = 70;
+  document.getElementById('fab-pata').value = 24;
+  document.getElementById('fab-tubo').value = '2x2';
+  panos = [];
+  panos = [];
+  puertasFab = [];
+  renderPanos();
+  renderPuertasFab();
+}
+
+// ===== FABRICACION END =====
+
+// ===== PVC FENCE END =====
+
+// Precio IDs to save/load
+const PRICE_IDS = [
+  'pp-poste-sp','pp-poste-p','pp-tapa','pp-cemento',
+  'pp-linea-sp','pp-linea-p',
+  'pp-panel-e-blanco','pp-panel-e-bronze',
+  'pp-panel-a-blanco','pp-panel-a-bronze','pp-panel-a-madera',
+  'pp-torn-linea','pp-torn-panel',
+  'pp-bis-aj','pp-bis-lib','pp-yale','pp-baston',
+  'pvc-poste','pvc-tapa','pvc-cemento',
+  'pvc-rail','pvc-uchannel','pvc-pickets',
+  'pvc-bisagra','pvc-latch',
+  'cl-loopcap','cl-domecap','cl-tband','cl-bband','cl-tbar','cl-railend','cl-tiewire','cl-tornillo','cl-cemento'
+];
+
+function savePrices() {
+  const data = {};
+  PRICE_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) data[id] = el.value;
+  });
+  // Door prices Durafence
+  [3,4,5,6,7,8].forEach(t => {
+    ['sp-sc','sp-cc','p-sc','p-cc'].forEach(k => {
+      const id = 'pp-puerta-'+t+'-'+k;
+      const el = document.getElementById(id);
+      if (el) data[id] = el.value;
+    });
+  });
+  // Door prices PVC
+  [4,5,6].forEach(t => {
+    const id = 'pvc-puerta-'+t;
+    const el = document.getElementById(id);
+    if (el) data[id] = el.value;
+  });
+  // Chainlink prices
+  ['158','2'].forEach(d => {
+    ['negro','verde','galv'].forEach(c => {
+      [4,5,6].forEach(a => {
+        const id = 'cl-plineal-'+d+'-'+c+'-'+a;
+        const el = document.getElementById(id);
+        if (el) data[id] = el.value;
+      });
+    });
+  });
+  ['negro','verde','galv'].forEach(c => {
+    [4,5,6].forEach(a => {
+      const idT = 'cl-pterm-'+c+'-'+a;
+      const elT = document.getElementById(idT);
+      if (elT) data[idT] = elT.value;
+      const idM = 'cl-malla-'+c+'-'+a;
+      const elM = document.getElementById(idM);
+      if (elM) data[idM] = elM.value;
+    });
+  });
+  ['138','158'].forEach(d => {
+    ['negro','verde','galv'].forEach(c => {
+      const id = 'cl-toprail-'+d+'-'+c;
+      const el = document.getElementById(id);
+      if (el) data[id] = el.value;
+    });
+  });
+  localStorage.setItem('durafence_precios', JSON.stringify(data));
+}
+
+function loadPrices() {
+  const raw = localStorage.getItem('durafence_precios');
+  if (!raw) return;
+  try {
+    const data = JSON.parse(raw);
+    Object.keys(data).forEach(id => {
+      const el = document.getElementById(id);
+      if (el && data[id] !== '') el.value = data[id];
+    });
+  } catch(e) {}
+}
+
+// Auto-save on any price input change
+document.addEventListener('input', function(e) {
+  if (e.target && e.target.id && e.target.id.startsWith('pp-')) {
+    savePrices();
+  }
+});
+
+// Show install banner on iOS Safari only if not installed
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone = window.navigator.standalone === true;
+const bannerDismissed = localStorage.getItem('banner_dismissed');
+if (isIOS && !isStandalone && !bannerDismissed) {
+  document.getElementById('install-banner').style.display = 'block';
+  document.getElementById('install-banner').querySelector('button').addEventListener('click', () => {
+    localStorage.setItem('banner_dismissed', '1');
+  });
+}
+
+// Init
+document.getElementById('fecha').value = new Date().toISOString().split('T')[0];
+buildPuertaPrecios();
+buildPvcPuertaPrecios();
+buildChainlinkPostesLineales();
+loadPrices();
+renderPuertas();
+renderPuertasPVC();
+calcular();
+document.getElementById('pvc-fecha').value = new Date().toISOString().split('T')[0];
+document.getElementById('fab-fecha').value = new Date().toISOString().split('T')[0];
+document.getElementById('cl-fecha').value = new Date().toISOString().split('T')[0];
+if(document.getElementById('dib-fecha')) document.getElementById('dib-fecha').value = new Date().toISOString().split('T')[0];
+calcularCL();
+renderPanos();
+renderPuertasFab();
+</script>
+</body>
+</html>
